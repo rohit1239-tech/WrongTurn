@@ -1,0 +1,35 @@
+name: Bug report
+description: Report an unexpected application or tooling problem.
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic examples. Remove credentials, personal details and private floor plans.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Commit, OS, Node version and browser
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots or test output

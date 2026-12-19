@@ -1,0 +1,28 @@
+name: Feature request
+description: Propose a change to a venue planning workflow.
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic examples. Remove credentials, personal details and private floor plans.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Who encounters the problem and when?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: How would you verify success?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Current workaround or alternatives

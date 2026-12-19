@@ -1,0 +1,70 @@
+name: Navigation failure
+description: Record a reproducible route, simulation or repair discrepancy.
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic examples. Remove credentials, personal details and private floor plans.
+  - type: textarea
+    id: map
+    attributes:
+      label: Map configuration
+      description: Minimal synthetic JSON or fixture reference, entrance, active destination, profile and closures
+    validations:
+      required: true
+  - type: textarea
+    id: seed
+    attributes:
+      label: Simulation seed
+      description: Include engine version, chaos seed and ordered edits if relevant. Enter N/A for a static case.
+    validations:
+      required: true
+  - type: dropdown
+    id: failure
+    attributes:
+      label: Failure type
+      options:
+        - Loop
+        - Unreachable destination
+        - Missing sign
+        - Blocked corridor
+        - Detour
+        - Accessibility
+        - Incorrect repair
+        - Replay mismatch
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Include revision and run settings
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the route trace or stop location
+    validations:
+      required: true
+  - type: textarea
+    id: signs
+    attributes:
+      label: Affected signs
+      description: Sign IDs, directions and proposed flips
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+  - type: textarea
+    id: tests
+    attributes:
+      label: Related test results
+      description: Commands, observations or run links
