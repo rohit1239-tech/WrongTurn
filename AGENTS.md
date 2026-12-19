@@ -1,6 +1,13 @@
 # Working on WrongTurn
 
-Read the [requirements](docs/PRODUCT_REQUIREMENTS.md), [graph contract](docs/GRAPH_MODEL.md) and relevant [roadmap milestone](docs/ROADMAP.md) before editing. The starting repository is planning-only. Check the actual tree and current request before assuming any tooling or feature exists.
+Read the [requirements](docs/PRODUCT_REQUIREMENTS.md), [graph contract](docs/GRAPH_MODEL.md) and relevant [roadmap milestone](docs/ROADMAP.md) before editing. The application foundation includes a static workspace. Check the actual tree and current request before assuming any feature exists.
+
+## Verified workflow
+
+- Use Node 26.x and npm in the repository root. Run `npm install` for dependencies and `npm run dev` for local development.
+- Use `npm run test` for one pass or `npm run test:watch` during edits. Keep component tests in `src/` and Chromium tests in `tests/e2e/`.
+- Run `npm run check` before handoff. It includes `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run test` and `npm run build`. Use `npm run format` to apply Prettier. Review the diff afterward.
+- For UI changes, install Chromium with `npx playwright install chromium` and run `npm run test:e2e` separately. It starts a production preview on port 4173. Stop any manual `npm run preview` first.
 
 ## Keep changes focused
 

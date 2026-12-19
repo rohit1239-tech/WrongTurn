@@ -4,7 +4,39 @@
 
 WrongTurn is a planned open-source tool for checking the signs that guide people through a venue. An organizer will be able to sketch a floor, follow a visitor's route from each entrance, close a corridor, and work out which signs to change before the doors open.
 
-**Status — Understand and Plan.** This repository contains design documents and blank evidence templates. There is no runnable application, dependency manifest, test suite, automation or deployment yet. All product behavior below is proposed.
+**Status — Milestone 02 · Build and Test.** The React workspace shows a static sample network and planned tools. Component and Chromium checks cover the screen. Map editing, routing, simulation, repair, automation and deployment are still planned.
+
+## Run locally
+
+Use Node.js 26.x and npm. The verified Windows environment used Node 26.14.0 and npm 11.21.3. From the repository root in PowerShell, run
+
+```powershell
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite (normally http://localhost:5173). Stop the server with Ctrl+C. For browser testing, install Chromium once with `npx playwright install chromium`.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run build` | Type-check and produce the static site in `dist/` |
+| `npm run preview` | Serve the last production build locally |
+| `npm run lint` | Check TypeScript and React Hooks with ESLint |
+| `npm run typecheck` | Run strict TypeScript checks without emitting files |
+| `npm run test` | Run Vitest and Testing Library once in jsdom |
+| `npm run test:watch` | Rerun affected component tests on edits |
+| `npm run test:e2e` | Build and run Chromium against a temporary preview on port 4173. Stop any existing preview first. |
+| `npm run format` | Apply Prettier to project code and configuration |
+| `npm run format:check` | Check formatting without writing |
+| `npm run check` | Run lint, formatting check, types, unit tests and build. Run browser tests separately. |
+
+## Project structure
+
+- `src/main.tsx` mounts `src/App.tsx`. The sample SVG lives in `src/components/Network.tsx`.
+- `src/styles/` contains Tailwind CSS and workspace styling. `public/` contains the brand mark.
+- `src/engine/` is reserved for the future UI-independent graph engine.
+- `src/test/` sets up component tests beside the source. `tests/e2e/` contains Playwright journeys.
+- `docs/` contains the product and engineering plan. `evidence/` holds the journals.
 
 ## The problem
 
@@ -37,7 +69,7 @@ The [worked map and repair argument](docs/GRAPH_MODEL.md#worked-map) give the in
 
 ## Proposed design
 
-A browser app built with React, strict TypeScript, Vite, Tailwind CSS and React Flow will edit the map. Zustand will hold the working scenario. A TypeScript Web Worker will run a UI-independent navigation engine. PixiJS will draw the crowd, and pdf-lib will prepare field documents. Vitest, Playwright, ESLint, Prettier, GitHub Actions and Vercel are planned for verification and delivery.
+The app uses React, strict TypeScript, Vite and Tailwind CSS. React Flow and Zustand are installed for future map editing and scenario state. A TypeScript Web Worker will run a UI-independent navigation engine. PixiJS and pdf-lib are deferred until crowd rendering and field documents are implemented. GitHub Actions and Vercel remain planned.
 
 The MVP covers one active destination, multiple entrances and a target of about 500 visitors. No backend, login or paid AI API is required. WrongTurn is a planning aid. It cannot certify evacuation safety or accessibility. Walk the site and check printed instructions before use.
 
@@ -50,4 +82,4 @@ The MVP covers one active destination, multiple entrances and a target of about 
 | What comes first? | [30-day roadmap](docs/ROADMAP.md) · [Repository instructions](AGENTS.md) |
 | How will competition work be substantiated? | [Evidence guide](evidence/README.md) · [Model journal](evidence/MODEL_USAGE.md) · [Daily log](evidence/DEVELOPMENT_LOG.md) · [Review log](evidence/REVIEW_LOG.md) |
 
-The first implementation milestone is an executable check of the worked map in plain TypeScript. Setup and run commands belong here once verified in this repository.
+Next, turn the worked map into an executable graph contract in plain TypeScript.
