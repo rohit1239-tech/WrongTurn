@@ -1,0 +1,27 @@
+# Working on WrongTurn
+
+Read the [requirements](docs/PRODUCT_REQUIREMENTS.md), [graph contract](docs/GRAPH_MODEL.md) and relevant [roadmap milestone](docs/ROADMAP.md) before editing. The starting repository is planning-only. Check the actual tree and current request before assuming any tooling or feature exists.
+
+## Keep changes focused
+
+- Preserve unrelated user work. Inspect the diff before and after your change. Keep each milestone independently reviewable.
+- Use strict TypeScript, explicit domain types, narrow boundary checks and pure functions where practical. Avoid implicit units, unchecked casts, new dependencies without a concrete need and speculative frameworks.
+- Keep graph, validation, simulation and repair logic independent of React, Zustand, PixiJS, DOM and worker APIs. Pass serializable data across the worker boundary. Keep renderers read-only with respect to simulation.
+- Model physical corridors separately from destination-specific instructions. The visitor's only routing input is the current sign. Use shortest paths for diagnosis and scoring only.
+- Stay browser-first. No backend, authentication, remote map upload or paid AI dependency in the MVP.
+
+## Protect correctness
+
+- Treat imports as untrusted. Reject malformed graphs atomically. Preserve valid broken scenarios such as missing signs and closures for diagnosis.
+- Validate every entrance and required profile. Return a witness path or explicit failure. Bound walks and test cycles, ties, disconnected components, closures, inactive signs, step-free restrictions and the detour boundary.
+- State the repair cost and search space. Claim optimality only with a verified feasible plan and proof that cheaper candidates were eliminated. Cross-check small cases against an independent exhaustive oracle. Replay all installation prefixes. Never silently upgrade a heuristic or partial result.
+- Fix input order, random generator version, seed and logical ticks. Keep wall time and unseeded randomness out of engine decisions. Save minimal failing input, scenario edits, seed, settings and versions before fixing a randomized failure.
+- Invalidate stale runs, repairs and exports on scenario changes. Ignore late worker messages.
+
+## Verify and review
+
+- Add focused Vitest cases for changed domain behavior and a regression for each bug. Add Playwright coverage for changed journeys. Check keyboard access, visible focus, accessible names, text alternatives to canvas state, non-color cues and reduced motion.
+- Use the checks actually available for the affected scope. Inspect scripts before running them. Record commands, environment, outcomes, failures and skipped checks with reasons. **Document a command as working only after running it successfully in this repository.**
+- Review the diff for behavioral regressions, proof claims, stale state, malformed data, privacy, accessibility and missing tests. Report findings by severity with file references, impact and a reproducer. Separate unresolved risks from verified fixes. Request Codex review on consequential changes and record only reviews that occurred.
+- Keep the README status, requirements, graph examples, decisions and roadmap consistent with changes. Explain changes to public formats, determinism or guarantees.
+- Follow the [evidence guide](evidence/README.md). Preserve actual outcomes, including failed attempts. Mark unknown model settings as unknown. Redact secrets and private venue or participant details. Never invent measurements, interviews, screenshots, commits or reviews.

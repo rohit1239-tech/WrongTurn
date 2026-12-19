@@ -1,0 +1,73 @@
+# Architecture decisions
+
+All decisions below are **proposed** for the MVP. They record reasoning and trade-offs, without implying any library is installed. When adopting or replacing a choice, record the date, status, supporting evidence and superseding decision. Preserve the original rationale.
+
+## ADR-001 — Static browser client
+
+**Context.** Organizers should be able to try a map without creating an account or uploading a venue layout.
+
+**Choice.** Use a Vite-built static application, initially hosted on Vercel, with explicit local JSON import and export. Keep the floor-plan image in memory and outside the map file. No backend, sign-in or runtime AI service.
+
+**Alternatives.** A server-backed project store would enable collaboration. A desktop app would offer richer filesystem integration. Both increase the delivery and privacy burden for the first release.
+
+**Consequence.** Edits can be lost on reload. Explain the save boundary and warn about unsaved changes. Revisit persistence if local file exchange prevents actual adoption.
+
+## ADR-002 — Typed, controlled map editor
+
+**Context.** Users need an editable node graph with forms for real-world attributes.
+
+**Choice.** Use React, strict TypeScript, Tailwind CSS, React Flow (`@xyflow/react`) and Zustand. Store the domain map once and derive display nodes and edges. Keep keyboard forms and readable summaries alongside direct manipulation.
+
+**Alternatives.** A custom canvas editor needs its own hit testing and interaction model. Component state alone would be simpler for an early form, but editor, controls and report previews need a shared scenario.
+
+**Consequence.** The adapter must translate UI actions into safe domain edits. If the form and canvas can disagree, fix ownership before adding store layers. Measure interaction at the target map size.
+
+## ADR-003 — Physical graph and separate sign policy
+
+**Context.** A reachable destination can still be impossible to find using the posted directions.
+
+**Choice.** Use positive-length undirected corridors and a single destination-specific successor per signed node. Compute physical baselines with Dijkstra's algorithm. Walk instructions with repeat detection. Adopt a provisional 1.5× detour limit and check step-free travel separately when required.
+
+**Alternatives.** Shortest-route visitors hide signage mistakes. A probabilistic or approach-dependent model could capture uncertainty but would need additional evidence and different loop semantics.
+
+**Consequence.** Exact route checks are explainable. Interview participants about ambiguous decisions, one-way circulation and acceptable detours before treating these assumptions as settled.
+
+## ADR-004 — Reproducible worker simulation
+
+**Context.** Changing playback speed or dragging the viewport must not alter which visitors get stuck.
+
+**Choice.** Run plain TypeScript engine transitions in a single Web Worker using fixed ticks, versioned seeds and tagged snapshots. Render positions with a PixiJS overlay. Pause playback for repair searches.
+
+**Alternatives.** Main-thread frame updates reduce messaging but tie expensive work to interaction. A second worker, shared memory or a physics engine adds coordination cost before profiling.
+
+**Consequence.** Serialization and viewport alignment become test obligations. Check replay under different playback rates, pan and zoom. Revisit batching or rendering only after recording timing data.
+
+## ADR-005 — Bounded flip repair with explicit guarantees
+
+**Context.** A volunteer team needs a small, defensible set of changes and a usable installation sequence.
+
+**Choice.** Count flipped active signs. Enumerate subsets by size through 12 reversible signs. Above that, use a bounded heuristic. Reconstruct each proposed plan, independently replay every route, order changes from the destination outward and check each intermediate state.
+
+**Alternatives.** A greedy solver alone cannot justify a minimum. A general optimization solver would add complexity to model a small binary search. Enumerating every installation permutation would waste the single-successor structure.
+
+**Consequence.** The guarantee covers only the configured choices and current constraints. Removing or adding signs is manual. Revisit the objective if interviews establish very different costs by location or a need for uninterrupted operation.
+
+## ADR-006 — Local printable field documents
+
+**Context.** Printed directions and the installer's copy must correspond to the checked scenario.
+
+**Choice.** Generate PDFs in the browser with pdf-lib from a frozen map, audit and verified plan. Include a map reference and orientation cue. Require physical confirmation of arrow direction.
+
+**Alternatives.** Browser print styles simplify a first mockup but make page breaks and repeated sign layouts harder to control. A remote renderer would receive venue data.
+
+**Consequence.** Test clipping, long labels, supported glyphs, page breaks and orientation on paper. Flag unsupported labels before producing misleading output. Keep the on-screen text version usable without PDF access.
+
+## ADR-007 — Layered verification and review
+
+**Context.** A visually convincing animation can hide an incorrect route or an unjustified repair claim.
+
+**Choice.** Plan Vitest for domain and contract checks, Playwright for browser journeys, ESLint and Prettier for consistency, and GitHub Actions for change checks and scheduled seeded testing. Use actual Codex reviews and a small reusable failure-replay skill to support investigation.
+
+**Alternatives.** Browser-only testing is expensive for exhaustive cases. Unit tests alone cannot establish keyboard usability, worker cancellation or the exported user journey. Manual-only reviews leave random regressions difficult to reproduce.
+
+**Consequence.** Keep randomized jobs bounded, preserve seeds and sanitized inputs, and separate tool suggestions from verified fixes. If a check is flaky, record the failure and isolate its cause before relying on it as a gate.
