@@ -20,6 +20,20 @@ Built the responsive temporary workspace with a labeled static network, developm
 
 **Remaining work.** Implement the worked graph fixture, domain invariants and signed-walk tests next. Editor, simulation, repair, automation and release work remain planned.
 
+## 2026-12-20 IST · Milestone 03 · CI and Codex review infrastructure
+
+**Test, Review, Document and Automate.** Started from clean `feat/project-initialization` at `43b521b`. Added three GitHub Actions jobs, pinned action revisions, review and issue templates, contribution and CI guides, a repository audit skill and blank automation and skill journals. Updated review rules and Playwright configuration. The browser job consumes the build artifact to avoid rebuilding. No UI source, test assertions or dependencies changed.
+
+| Local check | Observed result |
+| --- | --- |
+| `npm run lint`, `npm run typecheck`, `npm run test`, `npm run format:check`, `npm run build` | Baseline passed on Windows. Two component tests passed. |
+| `npm run check` | Passed with the workflow, templates and browser configuration present. Verified a nonempty dist/index.html. |
+| `npm run test:e2e` | Both Chromium cases passed at 390 and 1440 px. Repeated with CI=true and WRONGTURN_PREBUILT=1. Both passed again and the HTML report was present. Terminal color warning only. |
+| Configuration validation | actionlint 1.7.12 exited 0. Parsed YAML for all three issue forms and workflow. Verified npm script references, ignore rules and local link targets. No common credential patterns detected. Git reported Windows line-ending warnings. |
+| Installation and skill checks | Isolated npm ci dry run accepted the lockfile. The bundled skill validator accepted the structure. |
+
+**Remaining verification.** No hosted run, artifact transfer, GitHub form rendering, Codex review or skill invocation was observed. Record real results in the [automation log](AUTOMATION_LOG.md), [review log](REVIEW_LOG.md) and [skill journal](SKILL_USAGE.md) when available. Scheduled chaos testing awaits the graph engine.
+
 ## Reusable template
 
 Copy this section for each actual workday. Keep planned work separate from observed outcomes. Link to the [model journal](MODEL_USAGE.md), [review log](REVIEW_LOG.md) and [roadmap](../docs/ROADMAP.md) as applicable.

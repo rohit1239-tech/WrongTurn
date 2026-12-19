@@ -25,10 +25,17 @@ Read the [requirements](docs/PRODUCT_REQUIREMENTS.md), [graph contract](docs/GRA
 - Fix input order, random generator version, seed and logical ticks. Keep wall time and unseeded randomness out of engine decisions. Save minimal failing input, scenario edits, seed, settings and versions before fixing a randomized failure.
 - Invalidate stale runs, repairs and exports on scenario changes. Ignore late worker messages.
 
-## Verify and review
+## Code Review Rules
+
+- Lead with actionable correctness findings. Give severity, file and line, trigger, impact and a regression check. Separate verified defects from open questions.
+- Apply the correctness rules above. Look for shortest-path leakage into signage, invalid imports mutating state, nondeterministic replay and repairs accepted without independent verification.
+- Check strict TypeScript boundaries, main-thread performance, accessible keyboard and text alternatives, and missing regression cases.
+- Trace workflow triggers, permissions, script names, artifact paths and failure propagation. Match evidence to the exact command, revision and observed outcome.
+
+## Verify and document
 
 - Add focused Vitest cases for changed domain behavior and a regression for each bug. Add Playwright coverage for changed journeys. Check keyboard access, visible focus, accessible names, text alternatives to canvas state, non-color cues and reduced motion.
 - Use the checks actually available for the affected scope. Inspect scripts before running them. Record commands, environment, outcomes, failures and skipped checks with reasons. **Document a command as working only after running it successfully in this repository.**
-- Review the diff for behavioral regressions, proof claims, stale state, malformed data, privacy, accessibility and missing tests. Report findings by severity with file references, impact and a reproducer. Separate unresolved risks from verified fixes. Request Codex review on consequential changes and record only reviews that occurred.
+- Check privacy and stale state in the diff. Request Codex review on consequential changes and record only reviews that occurred.
 - Keep the README status, requirements, graph examples, decisions and roadmap consistent with changes. Explain changes to public formats, determinism or guarantees.
 - Follow the [evidence guide](evidence/README.md). Preserve actual outcomes, including failed attempts. Mark unknown model settings as unknown. Redact secrets and private venue or participant details. Never invent measurements, interviews, screenshots, commits or reviews.

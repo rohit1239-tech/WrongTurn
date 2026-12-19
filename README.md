@@ -4,7 +4,7 @@
 
 WrongTurn is a planned open-source tool for checking the signs that guide people through a venue. An organizer will be able to sketch a floor, follow a visitor's route from each entrance, close a corridor, and work out which signs to change before the doors open.
 
-**Status — Milestone 02 · Build and Test.** The React workspace shows a static sample network and planned tools. Component and Chromium checks cover the screen. Map editing, routing, simulation, repair, automation and deployment are still planned.
+**Status — Milestone 03 · Review and Automate.** The React workspace shows a static sample network and planned tools. Component and Chromium checks cover the screen. [WrongTurn CI](docs/CI_CD.md) is configured for GitHub Actions. See the [contribution guide](docs/CONTRIBUTING.md) for local checks and Codex review. Map editing, routing, simulation, repair and deployment remain planned.
 
 ## Run locally
 
@@ -65,11 +65,11 @@ The [worked map and repair argument](docs/GRAPH_MODEL.md#worked-map) give the in
 | Repair | Minimize flips across all required routes for up to 12 reversible signs. Independently check the result and rehearse the installation order. Label larger searches heuristic. |
 | Chaos Mode | Reverse or remove signs, block corridors or change the destination. Save a seeded failure for replay. |
 | Field kit | Export a map as JSON, import it again, and produce printable directions, an audit and an ordered volunteer sheet. |
-| Automation | Run checks on changes, schedule seeded cases and preserve failures for regression tests and Codex review. |
+| Automation | Schedule seeded navigation cases and preserve failures for regression tests and Codex review. |
 
 ## Proposed design
 
-The app uses React, strict TypeScript, Vite and Tailwind CSS. React Flow and Zustand are installed for future map editing and scenario state. A TypeScript Web Worker will run a UI-independent navigation engine. PixiJS and pdf-lib are deferred until crowd rendering and field documents are implemented. GitHub Actions and Vercel remain planned.
+The app uses React, strict TypeScript, Vite and Tailwind CSS. React Flow and Zustand are installed for future map editing and scenario state. A TypeScript Web Worker will run a UI-independent navigation engine. PixiJS and pdf-lib are deferred until crowd rendering and field documents are implemented. Vercel deployment remains planned.
 
 The MVP covers one active destination, multiple entrances and a target of about 500 visitors. No backend, login or paid AI API is required. WrongTurn is a planning aid. It cannot certify evacuation safety or accessibility. Walk the site and check printed instructions before use.
 
