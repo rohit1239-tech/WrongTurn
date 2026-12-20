@@ -2,9 +2,9 @@
 
 **Unit test the real world.**
 
-WrongTurn is a planned open-source tool for checking the signs that guide people through a venue. An organizer will be able to sketch a floor, follow a visitor's route from each entrance, close a corridor, and work out which signs to change before the doors open.
+WrongTurn helps venue organizers check the signs that guide visitors. Sketch a map, follow a visitor from each entrance and close a corridor to see where the directions fail.
 
-**Status — Milestone 04 · Deterministic navigation graph engine.** The [TypeScript engine](docs/NAVIGATION_ENGINE.md) validates maps, checks physical access, follows posted signs and compares the two routes. The React workspace still shows a static sample. Map editing, crowd simulation, repair and deployment remain planned. See [WrongTurn CI](docs/CI_CD.md) and the [contribution guide](docs/CONTRIBUTING.md).
+**Milestone 05 · Interactive map editor.** The [editor](docs/MAP_EDITOR.md) uses the [deterministic navigation engine](docs/NAVIGATION_ENGINE.md) to compare physical routes with posted directions. Try **Infinite Loop**, select **Canteen** and change **Outgoing corridor** to **Auditorium**. Undo to reproduce the failure. See the [editor verification record](evidence/EDITOR_VERIFICATION.md), [CI guide](docs/CI_CD.md) and [contribution guide](docs/CONTRIBUTING.md).
 
 ## Run locally
 
@@ -35,7 +35,7 @@ Open the local URL printed by Vite (normally http://localhost:5173). Stop the se
 
 ## Project structure
 
-- `src/main.tsx` mounts `src/App.tsx`. The sample SVG lives in `src/components/Network.tsx`.
+- `src/main.tsx` mounts `src/App.tsx`. `src/editor/` owns editing commands, file handling, live analysis and React Flow adapters. `src/components/Network.tsx` draws nodes and corridors.
 - `src/styles/` contains Tailwind CSS and workspace styling. `public/` contains the brand mark.
 - [`src/engine/`](src/engine/index.ts) exposes graph validation, physical searches and sign-following analysis. [Ten synthetic maps](src/engine/fixtures/sampleMaps.ts) exercise common venue scenarios.
 - `src/test/` sets up component tests beside the source. `tests/e2e/` contains Playwright journeys.
@@ -47,32 +47,31 @@ A route can exist on a floor plan while every sign sends visitors toward a close
 
 In the [campus regression](evidence/ENGINE_VERIFICATION.md), the shortest walk is 45 m via the canteen. A sign at the library sends visitors directly to the auditorium for a total of 60 m. The engine reports the extra 15 m, a 33.33% detour and 75% efficiency. A visitor with no sign stops even when the room is physically reachable.
 
-## A planned walkthrough
+## Try the Blocked Exhibition map
 
 Two entrances feed junctions A and B. A points down a closed corridor to the hall. B points back to A. The corridor from B to the hall is open.
 
-1. Run visitors from both entrances. Both groups stop at A.
+1. Load **Blocked Exhibition** and choose **Validate map**. Both entrances lead to a blocked instruction at Lobby (A).
 2. Verify that the hall is physically reachable from both entrances.
 3. Turn B toward the hall **first**, then turn A toward B. Turning A first would create an A → B → A loop.
-4. Replay both routes and print the two changes in order.
+4. Clear the selection, switch between the two starting entrances and check both signed routes. Export the corrected JSON.
 
 The [worked map](docs/GRAPH_MODEL.md#worked-map) is covered by [route tests](src/engine/navigation/route.test.ts) for each manual sign configuration and both travel profiles. Automatic repair and printing remain future work.
 
-## Planned capabilities
+## Remaining plans
 
 | Area | Intended result |
 | --- | --- |
-| Map editing | Place, connect and move entrances, junctions and destinations on one floor. Configure signs, closures and an optional floor-plan image. |
+| Map editing | Add an optional floor-plan image. |
 | Simulation | Play, pause, reset and vary the speed of a seeded crowd. Each visitor follows local instructions. |
-| Validation interface | Present the engine's failure traces and detours for each entrance and required travel profile. |
 | Repair | Minimize flips across all required routes for up to 12 reversible signs. Independently check the result and rehearse the installation order. Label larger searches heuristic. |
 | Chaos Mode | Reverse or remove signs, block corridors or change the destination. Save a seeded failure for replay. |
-| Field kit | Export a map as JSON, import it again, and produce printable directions, an audit and an ordered volunteer sheet. |
+| Field kit | Produce printable directions, an audit and an ordered volunteer sheet. |
 | Automation | Schedule seeded navigation cases and preserve failures for regression tests and Codex review. |
 
 ## Proposed design
 
-The app uses React, strict TypeScript, Vite and Tailwind CSS. React Flow and Zustand are installed for future map editing and scenario state. A TypeScript Web Worker will run a UI-independent navigation engine. PixiJS and pdf-lib are deferred until crowd rendering and field documents are implemented. Vercel deployment remains planned.
+The app uses React, strict TypeScript, Vite and Tailwind CSS. React Flow presents the graph and Zustand manages the editable project. The engine runs locally on the main thread. A worker is planned for larger workloads. PixiJS and pdf-lib are deferred until crowd rendering and field documents are implemented. Vercel deployment remains planned.
 
 The MVP covers one active destination, multiple entrances and a target of about 500 visitors. No backend, login or paid AI API is required. WrongTurn is a planning aid. It cannot certify evacuation safety or accessibility. Walk the site and check printed instructions before use.
 
@@ -85,4 +84,4 @@ The MVP covers one active destination, multiple entrances and a target of about 
 | What comes first? | [30-day roadmap](docs/ROADMAP.md) · [Repository instructions](AGENTS.md) |
 | How will competition work be substantiated? | [Evidence guide](evidence/README.md) · [Model journal](evidence/MODEL_USAGE.md) · [Daily log](evidence/DEVELOPMENT_LOG.md) · [Review log](evidence/REVIEW_LOG.md) |
 
-Next, connect a read-only map view to the engine and inspect each signed route alongside its physical baseline.
+Edits save to a single browser-local slot. Export a structurally complete map before replacing it or clearing browser data. See [file limits and shortcuts](docs/MAP_EDITOR.md).

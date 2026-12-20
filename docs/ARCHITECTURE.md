@@ -1,6 +1,6 @@
-# Proposed architecture
+# WrongTurn architecture
 
-**Status — browser-first MVP design.** Milestone 04 implements the [navigation engine](NAVIGATION_ENGINE.md) as a plain TypeScript library. The current React screen remains a static sample. Editor, worker, simulation, reports and repair boxes below describe planned integrations. See the [decision records](DECISIONS.md) and [graph contract](GRAPH_MODEL.md).
+**Milestone 05.** The React [map editor](MAP_EDITOR.md) calls the [navigation engine](NAVIGATION_ENGINE.md) in the browser. The worker, simulation, printable reports and repair modules below remain planned. See the [decision records](DECISIONS.md) and [graph contract](GRAPH_MODEL.md).
 
 ## Engine boundary today
 
@@ -22,7 +22,14 @@ flowchart LR
 
 The walk and shortest-path modules operate independently. They share direction and eligibility rules. Analysis compares their separate results for the same snapshot, destination and profile. The public entry point is `src/engine/index.ts`. Local maps, sets and the heap stay inside their operations. No DOM, UI store, browser timer, network or renderer is involved.
 
-## System boundary
+## Current editing path
+
+1. `src/editor/store.ts` applies a command to an immutable project containing one domain map. Validate references and numerical bounds before committing. Partially built drafts may lack an entrance or destination. Undo and redo restore snapshots. Replacing a project resets history and selection.
+2. `src/editor/analysis.ts` calls `createGraph` on a committed map, then `analyzeRoute` for each entrance and required profile. A failed graph construction yields structural issues and no route metrics. The selected report supplies overlay IDs, including exact loop members. The inspector reads outgoing arcs and uses `traversable` for availability.
+3. `src/editor/adapter.ts` projects domain entities, selected IDs and the active report into controlled React Flow elements. `Canvas.tsx` owns the temporary drag positions. React Flow owns the viewport. Only a completed drag changes the project. Pixel coordinates never set corridor lengths.
+4. `src/editor/files.ts` validates versioned imports before replacement. A debounced local snapshot may include an incomplete draft. Public downloads require a structurally valid map. Navigation failures are valid test inputs.
+
+## Planned system boundary
 
 Use one static client, one in-memory editor store and one compute worker to start. Keep navigation rules inside a plain TypeScript module that can run in a test process or a worker. No server receives venue data.
 

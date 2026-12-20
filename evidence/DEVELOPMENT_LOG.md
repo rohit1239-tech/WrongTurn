@@ -66,6 +66,14 @@ Dijkstra and sign following now add exact units of the stored binary lengths and
 
 [Verification](ENGINE_VERIFICATION.md#milestone-042) passed 106 engine tests, 108 tests overall, the production build and both Chromium checks. The 5000-node Dijkstra median rose to 6.0387 ms in this run. The [review record](REVIEW_LOG.md#milestone-042) separates prior findings from local self-review. Implementation model and effort are unrecorded. Ready for pull request review.
 
+## 2026-12-20 IST · Milestone 05 · Interactive map editor
+
+**Build, Test and Document.** Started from a clean `feat/interactive-map-editor` at `bfa36e1`. Replaced the static screen with the [editor](../docs/MAP_EDITOR.md), four synthetic examples, editable nodes, corridors and signs, live route diagnostics, local drafts and JSON file handling. The existing engine, engine tests and dependencies stayed unchanged.
+
+Kept one project in Zustand and derived the canvas and route reports from it. A transient drag becomes one committed action. The [decision record](../docs/DECISIONS.md#adr-009--editable-drafts-and-live-route-verification) describes why closed instructions remain editable. Browser inspection caught clipped endpoint labels, a covered exhibition gate, phone layout overlap and lost movement at the start of a drag. Corrected these and rechecked the result.
+
+[Local verification](EDITOR_VERIFICATION.md) passed all eight requested commands, 134 Vitest cases and 12 production Chromium journeys. The record includes the earlier failures, screenshot inventory, build warnings and remaining accessibility and performance checks. Implementation model selection and effort are unrecorded. No independent review, commit, push, pull request or deployment took place during this milestone.
+
 ## Reusable template
 
 Copy this section for each actual workday. Keep planned work separate from observed outcomes. Link to the [model journal](MODEL_USAGE.md), [review log](REVIEW_LOG.md) and [roadmap](../docs/ROADMAP.md) as applicable.

@@ -1,62 +1,85 @@
-import { Map, Users, ScanLine, Wrench, Shuffle, Waypoints } from 'lucide-react'
-import Network from '@/components/Network'
+import { useMemo, useEffect } from 'react'
+import { X } from 'lucide-react'
+import { Palette, Toolbar } from './editor/Toolbar'
+import Canvas from './editor/Canvas'
+import Inspector from './editor/Inspector'
+import Diagnostics from './editor/Diagnostics'
+import { inspect } from './editor/analysis'
+import { choose, deleteSelection, history, update, useEditor } from './editor/store'
+import { persist } from './editor/files'
 
-const capabilities = [
-  { name: 'Map Editor', icon: Map, summary: 'Draw corridors, entrances and signs.' },
-  { name: 'Crowd Simulation', icon: Users, summary: 'Follow visitors as they read each sign.' },
-  { name: 'Navigation Validation', icon: ScanLine, summary: 'Find loops, detours and dead ends.' },
-  { name: 'Automatic Repair', icon: Wrench, summary: 'Identify which signs to change first.' },
-  { name: 'Chaos Mode', icon: Shuffle, summary: 'Test closures and reversed signs.' },
-]
-
+function shortcuts(e: KeyboardEvent) {
+  if (
+    e.defaultPrevented ||
+    (e.target instanceof HTMLElement && e.target.closest('input,select,textarea,[contenteditable]'))
+  )
+    return
+  const key = e.key.toLowerCase()
+  if (e.ctrlKey || e.metaKey) {
+    if (key === 'z' || key === 'y') {
+      e.preventDefault()
+      history(key === 'y' || e.shiftKey ? 'redo' : 'undo')
+    }
+    return
+  }
+  if (e.altKey) return
+  if (key === 'escape') choose('select')
+  if (key === 'delete' || key === 'backspace') {
+    e.preventDefault()
+    deleteSelection()
+  }
+  if (key === 'v') choose('select')
+  if (key === 'h') choose('pan')
+  if (key === 'c') choose('connect')
+}
 export default function App() {
+  const { project, start, profile, status, drawer, notice } = useEditor()
+  const analysis = useMemo(() => inspect(project.map), [project.map])
+  const report = analysis.routes.get(start + ' ' + profile)
+  useEffect(() => {
+    window.addEventListener('keydown', shortcuts)
+    return () => window.removeEventListener('keydown', shortcuts)
+  }, [])
+  useEffect(() => {
+    if (status !== 'pending') return
+    function save() {
+      update({ status: persist(project) ? 'saved' : 'failed' })
+    }
+    const timer = setTimeout(save, 350)
+    window.addEventListener('pagehide', save)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('pagehide', save)
+    }
+  }, [project, status])
   return (
-    <>
-      <header className="border-b border-white/10 bg-[#090d14]">
-        <div className="frame flex h-19 items-center justify-between">
-          <div className="flex items-center gap-3 text-xl font-bold tracking-tight">
-            <img width="34" height="34" src="/mark.svg" alt="" />
-            WrongTurn
-          </div>
-          <span className="flex items-center gap-2 text-sm text-[#34d399]">
-            <span className="size-2 rounded-full bg-current" />
-            In development
-          </span>
+    <main aria-label="Navigation workspace">
+      <Toolbar />
+      {drawer && (
+        <button
+          className={'backdrop ' + drawer}
+          aria-label="Close drawer"
+          onClick={() => update({ drawer: undefined })}
+        />
+      )}
+      <Palette />
+      <div className="center">
+        <Canvas report={report} />
+        <Diagnostics analysis={analysis} report={report} />
+      </div>
+      <Inspector analysis={analysis} report={report} />
+      {notice && (
+        <div role="alert" className="notice">
+          {notice}
+          <button
+            className="icon"
+            aria-label="Dismiss message"
+            onClick={() => update({ notice: '' })}
+          >
+            <X />
+          </button>
         </div>
-      </header>
-      <main className="frame py-10 lg:py-16" aria-label="Navigation workspace">
-        <div className="grid items-center gap-10 lg:grid-cols-[4fr_5fr]">
-          <div>
-            <p className="eyebrow flex items-center gap-2">
-              <Waypoints size={17} aria-hidden="true" />
-              Navigation workspace
-            </p>
-            <h1 className="my-6 text-[clamp(2.7rem,5.3vw,4.9rem)] leading-[1.02] font-semibold tracking-[-0.055em]">
-              Unit test the <br />
-              <span className="text-accent">real world.</span>
-            </h1>
-            <p className="max-w-md text-lg leading-relaxed text-muted">
-              WrongTurn will help venue teams simulate visitor routes, spot misleading signs and
-              plan fixes before the doors open.
-            </p>
-          </div>
-          <Network />
-        </div>
-        <section aria-labelledby="planned" className="mt-14 lg:mt-20">
-          <h2 id="planned" className="mb-5 text-xl font-semibold tracking-tight">
-            Planned capabilities
-          </h2>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {capabilities.map(({ name, icon: Icon, summary }) => (
-              <li key={name} className="rounded-xl border border-white/8 bg-surface p-5">
-                <Icon size={23} aria-hidden="true" className="mb-5 text-accent" />
-                <h3 className="font-semibold tracking-tight">{name}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">{summary}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </main>
-    </>
+      )}
+    </main>
   )
 }
