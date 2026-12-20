@@ -3,6 +3,13 @@ import { BaseEdge, Handle, Position, type EdgeProps, type NodeProps } from '@xyf
 import { CircleAlert } from 'lucide-react'
 import { clsx } from 'clsx'
 import { placeIcon, types } from '@/editor/icons'
+import {
+  corridorCurve,
+  pointOnCurve,
+  signParameter,
+  offsetAnnotation,
+  instructionPoint,
+} from '@/editor/geometry'
 import { measurement } from '@/editor/analysis'
 import type { Place, Link } from '@/editor/adapter'
 
@@ -34,43 +41,37 @@ export function PlaceNode({ data, selected }: NodeProps<Place>) {
 export function CorridorEdge({ data, selected }: EdgeProps<Link>) {
   if (!data) return null
   const { corridor: c, physical, signage, signA, signB, offset, a, b, failure, related } = data
-  const dx = b.x - a.x,
-    dy = b.y - a.y
-  const length = Math.hypot(dx, dy) || 1
-  const ox = (-dy / length) * offset,
-    oy = (dx / length) * offset
-  const x = (a.x + b.x) / 2,
-    y = (a.y + b.y) / 2
-  const path =
-    'M ' + a.x + ' ' + a.y + ' Q ' + (x + 2 * ox) + ' ' + (y + 2 * oy) + ' ' + b.x + ' ' + b.y
+  const { simulating } = data
+  const curve = corridorCurve(a, b, offset)
+  const { path } = curve
   const label = measurement(c.lengthM) + ' m'
   const width = Math.max(label.length * 8 + 12, 46)
+  const center = pointOnCurve(curve, 0.5)
+  const clearance =
+    17 + (Math.abs(Math.sin(center.angle)) * width) / 2 + Math.abs(Math.cos(center.angle)) * 12
+  const { x: labelX, y: labelY } = simulating ? offsetAnnotation(curve, 0.5, clearance) : center
   function arrow(t: number, reverse = false, oneWay = false) {
-    const factor = 4 * t * (1 - t)
-    const angle =
-      (Math.atan2(dy + 4 * (1 - 2 * t) * oy, dx + 4 * (1 - 2 * t) * ox) * 180) / Math.PI +
-      (reverse ? 180 : 0)
+    const anchor = pointOnCurve(curve, t)
+    const p = simulating && !oneWay ? instructionPoint(curve, reverse) : anchor
+    const angle = (p.angle * 180) / Math.PI + (reverse ? 180 : 0)
     return (
-      <g
-        transform={
-          'translate(' +
-          (a.x + dx * t + ox * factor) +
-          ' ' +
-          (a.y + dy * t + oy * factor) +
-          ') rotate(' +
-          angle +
-          ')'
-        }
-        className={oneWay ? 'direction' : 'instruction'}
-      >
-        {oneWay ? (
-          <path d="M -6 -6 L 6 0 L -6 6 Z" />
-        ) : (
-          <>
-            <circle r="10" />
-            <path d="M-2 -4 L2 0 L-2 4" />
-          </>
+      <g>
+        {p !== anchor && (
+          <line className="sign-post" x1={anchor.x} y1={anchor.y} x2={p.x} y2={p.y} />
         )}
+        <g
+          transform={'translate(' + p.x + ' ' + p.y + ') rotate(' + angle + ')'}
+          className={oneWay ? 'direction' : 'instruction'}
+        >
+          {oneWay ? (
+            <path d="M -6 -6 L 6 0 L -6 6 Z" />
+          ) : (
+            <>
+              <circle r="10" />
+              <path d="M-2 -4 L2 0 L-2 4" />
+            </>
+          )}
+        </g>
       </g>
     )
   }
@@ -88,10 +89,10 @@ export function CorridorEdge({ data, selected }: EdgeProps<Link>) {
       <path className="underlay" d={path} />
       <BaseEdge path={path} interactionWidth={22} />
       {signage && physical && !failure && <path className="second-route" d={path} />}
-      {signA && arrow(length < 170 ? 0.265 : 0.29)}
-      {signB && arrow(length < 170 ? 0.735 : 0.71, true)}
+      {signA && arrow(signParameter(curve, false))}
+      {signB && arrow(signParameter(curve, true), true)}
       {c.direction === 'forward' && arrow(0.75, false, true)}
-      <g className="distance" transform={'translate(' + (x + ox) + ' ' + (y + oy) + ')'}>
+      <g className="distance" transform={'translate(' + labelX + ' ' + labelY + ')'}>
         <rect x={-width / 2} y={-12} width={width} height={24} rx={6} />
         <text textAnchor="middle" y={4.6}>
           {label}

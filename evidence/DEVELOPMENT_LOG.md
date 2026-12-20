@@ -74,6 +74,14 @@ Kept one project in Zustand and derived the canvas and route reports from it. A 
 
 [Local verification](EDITOR_VERIFICATION.md) passed all eight requested commands, 134 Vitest cases and 12 production Chromium journeys. The record includes the earlier failures, screenshot inventory, build warnings and remaining accessibility and performance checks. Implementation model selection and effort are unrecorded. No independent review, commit, push, pull request or deployment took place during this milestone.
 
+## 2026-12-20 IST · Milestone 06 · Live crowd simulation
+
+**WT-06 · Build, Test and Document.** Started from a clean `feat/crowd-simulation` at `6c0bdaf`. Added [seeded simulation](../docs/SIMULATION_ENGINE.md) for 1–500 visitors on a frozen editor map. The existing navigation engine supplies each signed journey and its physical reference. A single Canvas 2D overlay shares geometry with React Flow. [ADR-010](../docs/DECISIONS.md#adr-010--event-based-simulation-and-canvas-2d) records the rendering and clock choices.
+
+[Local verification](SIMULATION_VERIFICATION.md) passed all nine requested commands, 176 Vitest tests and 26 Chromium journeys. The [saved campus result](simulation/campus-500.json) replayed exactly in Node. Its 500 arrivals walked 52 km against 42 km optimal. Independent schedule comparisons matched on 100 seeds across each of four maps. Browser checks exposed overlaid badges, label collisions and a pan gesture timing issue in a test. The verification record includes corrections, reruns, screenshots, performance samples and measurement limits.
+
+Codex assisted with implementation and local verification. The selected model and effort are unrecorded. No independent review, commit, push, pull request or deployment took place for WT-06.
+
 ## Reusable template
 
 Copy this section for each actual workday. Keep planned work separate from observed outcomes. Link to the [model journal](MODEL_USAGE.md), [review log](REVIEW_LOG.md) and [roadmap](../docs/ROADMAP.md) as applicable.

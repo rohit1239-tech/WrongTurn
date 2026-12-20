@@ -1,4 +1,4 @@
-import { useMemo, useEffect } from 'react'
+import { useMemo, useEffect, lazy, Suspense, useState } from 'react'
 import { X } from 'lucide-react'
 import { Palette, Toolbar } from './editor/Toolbar'
 import Canvas from './editor/Canvas'
@@ -7,6 +7,8 @@ import Diagnostics from './editor/Diagnostics'
 import { inspect } from './editor/analysis'
 import { choose, deleteSelection, history, update, useEditor } from './editor/store'
 import { persist } from './editor/files'
+
+const SimulationWorkspace = lazy(() => import('./features/simulation/Workspace'))
 
 function shortcuts(e: KeyboardEvent) {
   if (
@@ -34,12 +36,14 @@ function shortcuts(e: KeyboardEvent) {
 }
 export default function App() {
   const { project, start, profile, status, drawer, notice } = useEditor()
+  const [simulating, setSimulating] = useState(false)
   const analysis = useMemo(() => inspect(project.map), [project.map])
   const report = analysis.routes.get(start + ' ' + profile)
   useEffect(() => {
+    if (simulating) return
     window.addEventListener('keydown', shortcuts)
     return () => window.removeEventListener('keydown', shortcuts)
-  }, [])
+  }, [simulating])
   useEffect(() => {
     if (status !== 'pending') return
     function save() {
@@ -52,9 +56,24 @@ export default function App() {
       window.removeEventListener('pagehide', save)
     }
   }, [project, status])
+  if (simulating)
+    return (
+      <Suspense fallback={<div role="status">Opening simulation…</div>}>
+        <SimulationWorkspace
+          project={project}
+          profile={profile}
+          exit={() => setSimulating(false)}
+        />
+      </Suspense>
+    )
   return (
     <main aria-label="Navigation workspace">
-      <Toolbar />
+      <Toolbar
+        simulate={() => {
+          update({ drawer: undefined, notice: '' })
+          setSimulating(true)
+        }}
+      />
       {drawer && (
         <button
           className={'backdrop ' + drawer}

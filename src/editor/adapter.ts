@@ -17,6 +17,7 @@ export type Link = Edge<
     a: Coordinates
     b: Coordinates
     offset: number
+    simulating: boolean
     signA: boolean
     signB: boolean
   },
@@ -36,6 +37,7 @@ export function toCanvas(
   report?: RouteAnalysis,
   drag = new Map<string, Coordinates>(),
   portrait = false,
+  simulating = false,
 ) {
   const error = failures(map, report)
   const physical = new Set(
@@ -130,6 +132,7 @@ export function toCanvas(
         (failure ? ', navigation failure' : ''),
       data: {
         corridor: c,
+        simulating,
         physical: layers.physical && physical.has(id),
         signage: layers.signage && signed.has(id),
         failure,

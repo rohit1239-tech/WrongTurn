@@ -4,7 +4,9 @@
 
 WrongTurn helps venue organizers check the signs that guide visitors. Sketch a map, follow a visitor from each entrance and close a corridor to see where the directions fail.
 
-**Milestone 05 · Interactive map editor.** The [editor](docs/MAP_EDITOR.md) uses the [deterministic navigation engine](docs/NAVIGATION_ENGINE.md) to compare physical routes with posted directions. Try **Infinite Loop**, select **Canteen** and change **Outgoing corridor** to **Auditorium**. Undo to reproduce the failure. See the [editor verification record](evidence/EDITOR_VERIFICATION.md), [CI guide](docs/CI_CD.md) and [contribution guide](docs/CONTRIBUTING.md).
+**Milestone 06 · Live crowd simulation.** Draw a map in the [editor](docs/MAP_EDITOR.md), then select **Simulate** to watch up to 500 independent visitors follow the posted directions. Inspect a stop, replay a seed and export the completed run. The [simulation](docs/SIMULATION_ENGINE.md) uses the [navigation engine](docs/NAVIGATION_ENGINE.md) for every signed route and physical comparison.
+
+See the [simulation checks](evidence/SIMULATION_VERIFICATION.md), [editor checks](evidence/EDITOR_VERIFICATION.md), [CI guide](docs/CI_CD.md) and [contribution guide](docs/CONTRIBUTING.md).
 
 ## Run locally
 
@@ -25,6 +27,9 @@ Open the local URL printed by Vite (normally http://localhost:5173). Stop the se
 | `npm run typecheck` | Run strict TypeScript checks without emitting files |
 | `npm run test` | Run engine tests in Node and component tests in jsdom once |
 | `npm run test:engine` | Run engine regressions and seeded graph properties |
+| `npm run test:simulation` | Run deterministic visitor, clock, movement, metrics and replay tests in Node |
+| `npm run benchmark:simulation` | Measure preparation, movement and aggregation on a synthetic map |
+| `npm run benchmark:simulation:browser` | Build and measure headless Chromium draw intervals and pause response locally |
 | `npm run test:coverage` | Measure engine code with V8 and write reports under `coverage/` |
 | `npm run benchmark:engine` | Measure construction, BFS and Dijkstra on three deterministic sizes |
 | `npm run test:watch` | Rerun affected component tests on edits |
@@ -36,6 +41,7 @@ Open the local URL printed by Vite (normally http://localhost:5173). Stop the se
 ## Project structure
 
 - `src/main.tsx` mounts `src/App.tsx`. `src/editor/` owns editing commands, file handling, live analysis and React Flow adapters. `src/components/Network.tsx` draws nodes and corridors.
+- [`src/engine/simulation/`](src/engine/simulation/index.ts) owns the deterministic crowd model. `src/features/simulation/` connects the clock, Canvas 2D overlay, controls, visitor inspector and results.
 - `src/styles/` contains Tailwind CSS and workspace styling. `public/` contains the brand mark.
 - [`src/engine/`](src/engine/index.ts) exposes graph validation, physical searches and sign-following analysis. [Ten synthetic maps](src/engine/fixtures/sampleMaps.ts) exercise common venue scenarios.
 - `src/test/` sets up component tests beside the source. `tests/e2e/` contains Playwright journeys.
@@ -46,6 +52,15 @@ Open the local URL printed by Vite (normally http://localhost:5173). Stop the se
 A route can exist on a floor plan while every sign sends visitors toward a closed door. A shortest-path search can tell an organizer that the room is reachable. It cannot, on its own, tell them where a person following the posted signs will end up.
 
 In the [campus regression](evidence/ENGINE_VERIFICATION.md), the shortest walk is 45 m via the canteen. A sign at the library sends visitors directly to the auditorium for a total of 60 m. The engine reports the extra 15 m, a 33.33% detour and 75% efficiency. A visitor with no sign stops even when the room is physically reachable.
+
+## Try a crowd
+
+1. Choose **University Campus**, then **Simulate**. Select **500** and **Standard**, keep the gradual arrivals, speed variation and seed 42, then select **20×** and **Run simulation**.
+2. Pause and choose a marker or use **Visitors**. The inspector shows the route actually walked. Clear the selection and resume. Open **How it’s calculated** in the results.
+3. The signed journey is 104 m and the shortest eligible journey is 84 m. For 500 arrivals that gives 52 km walked, 42 km optimal and **10 km extra**. Select **Export JSON** for a reproducible result. **Replay** keeps the seed.
+4. Choose **Exit simulation**, load **Infinite Loop**, and run again. The visitor returns to Library after 40 m. Select the failure event to inspect Library → Canteen → Library.
+
+This is an agent-based signage navigation simulator. The settings are illustrative assumptions. It models neither collision avoidance nor crowd pressure, queue capacity or certified pedestrian safety.
 
 ## Try the Blocked Exhibition map
 
@@ -63,17 +78,16 @@ The [worked map](docs/GRAPH_MODEL.md#worked-map) is covered by [route tests](src
 | Area | Intended result |
 | --- | --- |
 | Map editing | Add an optional floor-plan image. |
-| Simulation | Play, pause, reset and vary the speed of a seeded crowd. Each visitor follows local instructions. |
 | Repair | Minimize flips across all required routes for up to 12 reversible signs. Independently check the result and rehearse the installation order. Label larger searches heuristic. |
 | Chaos Mode | Reverse or remove signs, block corridors or change the destination. Save a seeded failure for replay. |
 | Field kit | Produce printable directions, an audit and an ordered volunteer sheet. |
 | Automation | Schedule seeded navigation cases and preserve failures for regression tests and Codex review. |
 
-## Proposed design
+## Design
 
-The app uses React, strict TypeScript, Vite and Tailwind CSS. React Flow presents the graph and Zustand manages the editable project. The engine runs locally on the main thread. A worker is planned for larger workloads. PixiJS and pdf-lib are deferred until crowd rendering and field documents are implemented. Vercel deployment remains planned.
+The app uses React, strict TypeScript, Vite and Tailwind CSS. React Flow presents the graph and Zustand manages the editable project. The engine runs locally on the main thread. The Canvas 2D overlay shares React Flow’s curve geometry and viewport. See [the rendering decision](docs/DECISIONS.md#adr-010--event-based-simulation-and-canvas-2d).
 
-The MVP covers one active destination, multiple entrances and a target of about 500 visitors. No backend, login or paid AI API is required. WrongTurn is a planning aid. It cannot certify evacuation safety or accessibility. Walk the site and check printed instructions before use.
+The MVP covers one active destination, multiple entrances and 1 to 500 simulated visitors. No backend, login or paid AI API is required. WrongTurn is a planning aid. It cannot certify evacuation safety or accessibility. Walk the site and check printed instructions before use.
 
 ## Where to start
 

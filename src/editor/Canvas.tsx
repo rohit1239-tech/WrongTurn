@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   Background,
   BackgroundVariant,
@@ -12,10 +12,20 @@ import {
   type OnEdgesChange,
 } from '@xyflow/react'
 import { Grid2x2, Maximize, Minus, Plus, Scan, Minimize, PanelLeft, PanelRight } from 'lucide-react'
-import type { Coordinates, RouteAnalysis } from '@/engine'
+import type { Coordinates, RouteAnalysis, NavigationMap } from '@/engine'
 import { PlaceNode, CorridorEdge } from '@/components/Network'
 import { domainPoint, mergeSelection, toCanvas, type Place, type Link } from './adapter'
-import { addNode, choose, connect, move, nodeSelection, select, update, useEditor } from './store'
+import {
+  empty,
+  addNode,
+  choose,
+  connect,
+  move,
+  nodeSelection,
+  select,
+  update,
+  useEditor,
+} from './store'
 import { kinds } from './examples'
 import { types } from './icons'
 
@@ -53,26 +63,36 @@ function watchOrientation(refresh: () => void) {
   portraitQuery.addEventListener('change', refresh)
   return () => portraitQuery.removeEventListener('change', refresh)
 }
-function MapCanvas({ report }: { report?: RouteAnalysis }) {
+export type Network = ReturnType<typeof toCanvas>
+type CanvasProps = {
+  report?: RouteAnalysis
+  simulation?: { map: NavigationMap; overlay: (network: Network) => ReactNode }
+}
+function MapCanvas({ report, simulation }: CanvasProps) {
   const {
-    project: { map },
-    tool,
-    selection,
+    project,
+    tool: editingTool,
+    selection: editingSelection,
     layers,
     from,
     snap,
     wide,
     focus,
   } = useEditor()
+  const map = simulation?.map ?? project.map
+  const selection = simulation ? empty : editingSelection
+  const tool = simulation ? 'pan' : editingTool
+  const locked = !!simulation
   const portrait = useSyncExternalStore(watchOrientation, () => portraitQuery.matches)
   const fitOptions = portrait ? portraitFit : landscapeFit
   const [drag, setDrag] = useState(new Map<string, Coordinates>())
   const container = useRef<HTMLDivElement>(null)
   const flow = useReactFlow<Place, Link>()
-  const { nodes, edges } = useMemo(
-    () => toCanvas(map, selection, layers, report, drag, portrait),
-    [map, selection, layers, report, drag, portrait],
+  const network = useMemo(
+    () => toCanvas(map, selection, layers, report, drag, portrait, locked),
+    [map, selection, layers, report, drag, portrait, locked],
   )
+  const { nodes, edges } = network
   const placing = kinds.find((k) => k === tool)
   useEffect(() => {
     let frame = 0
@@ -87,7 +107,7 @@ function MapCanvas({ report }: { report?: RouteAnalysis }) {
     }
   }, [flow, fitOptions])
   useEffect(() => {
-    if (!focus) return
+    if (locked || !focus) return
     const ids = new Set(focus.nodes)
     for (const edge of flow.getEdges())
       if (focus.edges.includes(edge.id)) {
@@ -96,7 +116,7 @@ function MapCanvas({ report }: { report?: RouteAnalysis }) {
       }
     if (ids.size)
       void flow.fitView({ nodes: [...ids].map((id) => ({ id })), maxZoom: 1.25, padding: '20%' })
-  }, [flow, focus])
+  }, [flow, focus, locked])
   const onNodesChange: OnNodesChange<Place> = (changes) => {
     const selected = changes.getByType('select')
     if (selected.length && tool === 'select') {
@@ -132,16 +152,17 @@ function MapCanvas({ report }: { report?: RouteAnalysis }) {
   }
   return (
     <div
-      className={'canvas' + (wide ? ' wide' : '') + (placing ? ' placing' : '')}
+      className={'canvas' + (wide && !locked ? ' wide' : '') + (placing ? ' placing' : '')}
       ref={container}
       role="region"
       aria-label="Interactive map"
       onDragOver={(e) => {
         e.preventDefault()
-        e.dataTransfer.dropEffect = 'copy'
+        e.dataTransfer.dropEffect = locked ? 'none' : 'copy'
       }}
       onDrop={(e) => {
         e.preventDefault()
+        if (locked) return
         const kind = kinds.find((k) => k === e.dataTransfer.getData('application/wrongturn'))
         if (kind) addNode(kind, point(e.clientX, e.clientY))
       }}
@@ -158,14 +179,17 @@ function MapCanvas({ report }: { report?: RouteAnalysis }) {
         minZoom={0.001}
         maxZoom={3}
         nodeOrigin={origin}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
+        onNodesChange={locked ? undefined : onNodesChange}
+        onEdgesChange={locked ? undefined : onEdgesChange}
+        nodesFocusable={!locked}
+        edgesFocusable={!locked}
+        selectionKeyCode={locked ? null : 'Shift'}
         nodeDragThreshold={0}
         nodesDraggable={tool === 'select'}
         nodesConnectable={tool === 'select'}
         elementsSelectable={tool === 'select'}
         connectionMode={ConnectionMode.Loose}
-        onConnect={({ source, target }) => connect(source, target)}
+        onConnect={locked ? undefined : ({ source, target }) => connect(source, target)}
         deleteKeyCode={null}
         multiSelectionKeyCode={['Shift', 'Control', 'Meta']}
         snapToGrid={snap}
@@ -176,6 +200,7 @@ function MapCanvas({ report }: { report?: RouteAnalysis }) {
           else update({ from: n.id, selection: nodeSelection(n.id) })
         }}
         onPaneClick={(e) => {
+          if (locked) return
           if (placing) addNode(placing, point(e.clientX, e.clientY))
           else if (tool === 'connect') choose('select')
           else select()
@@ -188,7 +213,7 @@ function MapCanvas({ report }: { report?: RouteAnalysis }) {
           size={1.15}
           bgColor="#0a0f19"
         />
-        {!!nodes.length && (
+        {!locked && !!nodes.length && (
           <MiniMap<Place>
             pannable
             zoomable
@@ -202,66 +227,71 @@ function MapCanvas({ report }: { report?: RouteAnalysis }) {
           />
         )}
       </ReactFlow>
+      {simulation?.overlay(network)}
       <Zoom portrait={portrait} />
-      <div className="float-bar canvas-options">
-        <button
-          className="narrow-only"
-          aria-label="Open tools"
-          onClick={() => update({ drawer: 'tools' })}
-        >
-          <PanelLeft />
-        </button>
-        <button
-          aria-pressed={snap}
-          aria-label="Snap to grid"
-          title="Snap to grid"
-          onClick={() => update({ snap: !snap })}
-        >
-          <Grid2x2 />
-        </button>
-        <button
-          aria-label={wide ? 'Exit expanded view' : 'Expand canvas'}
-          title="Toggle expanded view"
-          onClick={() => update({ wide: !wide, drawer: undefined })}
-        >
-          {wide ? <Minimize /> : <Maximize />}
-        </button>
-        <button
-          className="compact-only"
-          aria-label="Open inspector"
-          onClick={() => update({ drawer: 'inspector' })}
-        >
-          <PanelRight />
-        </button>
-      </div>
-      {!nodes.length && !placing && (
-        <div className="blank">
-          <strong>Start your map</strong>
-          <span>Choose an entrance and place it on the grid.</span>
-          <button onClick={() => choose('entrance')}>Add entrance</button>
-        </div>
-      )}
-      {(placing || tool === 'connect' || tool === 'pan') && (
-        <div className="tool-hint">
-          {placing
-            ? 'Click to place ' + types[placing].name
-            : tool === 'pan'
-              ? 'Drag to pan'
-              : from
-                ? 'Choose the end node'
-                : 'Choose a start node'}
-          {placing && <button onClick={center}>Place near center</button>}
-          <button onClick={() => choose('select')}>Cancel</button>
-        </div>
+      {!locked && (
+        <>
+          <div className="float-bar canvas-options">
+            <button
+              className="narrow-only"
+              aria-label="Open tools"
+              onClick={() => update({ drawer: 'tools' })}
+            >
+              <PanelLeft />
+            </button>
+            <button
+              aria-pressed={snap}
+              aria-label="Snap to grid"
+              title="Snap to grid"
+              onClick={() => update({ snap: !snap })}
+            >
+              <Grid2x2 />
+            </button>
+            <button
+              aria-label={wide ? 'Exit expanded view' : 'Expand canvas'}
+              title="Toggle expanded view"
+              onClick={() => update({ wide: !wide, drawer: undefined })}
+            >
+              {wide ? <Minimize /> : <Maximize />}
+            </button>
+            <button
+              className="compact-only"
+              aria-label="Open inspector"
+              onClick={() => update({ drawer: 'inspector' })}
+            >
+              <PanelRight />
+            </button>
+          </div>
+          {!nodes.length && !placing && (
+            <div className="blank">
+              <strong>Start your map</strong>
+              <span>Choose an entrance and place it on the grid.</span>
+              <button onClick={() => choose('entrance')}>Add entrance</button>
+            </div>
+          )}
+          {(placing || tool === 'connect' || tool === 'pan') && (
+            <div className="tool-hint">
+              {placing
+                ? 'Click to place ' + types[placing].name
+                : tool === 'pan'
+                  ? 'Drag to pan'
+                  : from
+                    ? 'Choose the end node'
+                    : 'Choose a start node'}
+              {placing && <button onClick={center}>Place near center</button>}
+              <button onClick={() => choose('select')}>Cancel</button>
+            </div>
+          )}
+        </>
       )}
     </div>
   )
 }
-export default function Canvas({ report }: { report?: RouteAnalysis }) {
+export default function Canvas(props: CanvasProps) {
   const loadId = useEditor((s) => s.loadId)
   return (
     <ReactFlowProvider key={loadId}>
-      <MapCanvas report={report} />
+      <MapCanvas {...props} />
     </ReactFlowProvider>
   )
 }

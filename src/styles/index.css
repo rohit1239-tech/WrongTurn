@@ -517,3 +517,17 @@ button.compact-only {
     scroll-behavior: auto !important;
   }
 }
+
+@media (max-width: 350px) {
+  main:not(.simulation) header {
+    padding-inline: 7px;
+  }
+  .brand {
+    gap: 4px;
+    font-size: 15px;
+  }
+  .actions button,
+  .actions button.primary {
+    width: 28px;
+  }
+}

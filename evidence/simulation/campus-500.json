@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "engineVersion": "wrongturn-simulation/1",
+  "generator": "mulberry32/1",
+  "ticksPerSecond": 1000000,
+  "config": {
+    "population": 500,
+    "entranceId": null,
+    "profile": "standard",
+    "stepFreePercent": 25,
+    "speedMps": 1.4,
+    "variationPercent": 15,
+    "arrivals": "gradual",
+    "intervalS": 40,
+    "seed": 42
+  },
+  "map": {
+    "schemaVersion": 1,
+    "mapId": "campus",
+    "revision": 1,
+    "activeDestination": "auditorium",
+    "requiredProfiles": ["standard", "stepFree"],
+    "nodes": [
+      {
+        "id": "entrance",
+        "label": "Main Gate",
+        "kind": "entrance",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "library",
+        "label": "Library",
+        "kind": "junction",
+        "x": 270,
+        "y": -164
+      },
+      {
+        "id": "canteen",
+        "label": "Canteen",
+        "kind": "junction",
+        "x": 270,
+        "y": 164
+      },
+      {
+        "id": "auditorium",
+        "label": "Auditorium",
+        "kind": "destination",
+        "x": 780,
+        "y": 0
+      },
+      {
+        "id": "west",
+        "label": "West Junction",
+        "kind": "junction",
+        "x": 148,
+        "y": 0
+      },
+      {
+        "id": "academic",
+        "label": "Academic Block",
+        "kind": "junction",
+        "x": 510,
+        "y": -164
+      },
+      {
+        "id": "quad",
+        "label": "Central Quad",
+        "kind": "waypoint",
+        "x": 390,
+        "y": 0
+      },
+      {
+        "id": "hub",
+        "label": "Student Hub",
+        "kind": "junction",
+        "x": 510,
+        "y": 164
+      },
+      {
+        "id": "east",
+        "label": "East Junction",
+        "kind": "junction",
+        "x": 632,
+        "y": 0
+      }
+    ],
+    "corridors": [
+      {
+        "id": "gate",
+        "a": "entrance",
+        "b": "west",
+        "lengthM": 12,
+        "direction": "both",
+        "blocked": false,
+        "stepFree": true
+      },
+      {
+        "id": "books",
+        "a": "west",
+        "b": "library",
+        "lengthM": 18,
+        "direction": "both",
+        "blocked": false,
+        "stepFree": true
+      },
+      {
+        "id": "north",
+        "a": "library",
+        "b": "academic",
+        "lengthM": 28,
+        "direction": "both",
+        "blocked": false,
+        "stepFree": true
+      },
+      {
+        "id": "hall",
+        "a": "academic",
+        "b": "east",
+        "lengthM": 16,
+        "direction": "both",
+        "blocked": false,
+        "stepFree": true
+      },
+      {
+        "id": "finish",
+        "a": "east",
+        "b": "auditorium",
+        "lengthM": 10,
+        "direction": "both",
+        "blocked": false,
+        "stepFree": true
+      },
+      {
+        "id": "green",
+        "a": "west",
+        "b": "quad",
+        "lengthM": 32,
+        "direction": "both",
+        "blocked": false,
+        "stepFree": true
+      },
+      {
+        "id": "path",
+        "a": "quad",
+        "b": "east",
+        "lengthM": 36,
+        "direction": "both",
+        "blocked": false,
+        "stepFree": true
+      },
+      {
+        "id": "cafe",
+        "a": "west",
+        "b": "canteen",
+        "lengthM": 24,
+        "direction": "both",
+        "blocked": false,
+        "stepFree": true
+      },
+      {
+        "id": "south",
+        "a": "canteen",
+        "b": "hub",
+        "lengthM": 36,
+        "direction": "both",
+        "blocked": false,
+        "stepFree": true
+      },
+      {
+        "id": "walk",
+        "a": "hub",
+        "b": "east",
+        "lengthM": 22,
+        "direction": "both",
+        "blocked": false,
+        "stepFree": true
+      }
+    ],
+    "signs": [
+      {
+        "id": "s1",
+        "at": "entrance",
+        "forDestination": "auditorium",
+        "corridorId": "gate"
+      },
+      {
+        "id": "s2",
+        "at": "west",
+        "forDestination": "auditorium",
+        "corridorId": "cafe"
+      },
+      {
+        "id": "s3",
+        "at": "canteen",
+        "forDestination": "auditorium",
+        "corridorId": "south"
+      },
+      {
+        "id": "s4",
+        "at": "hub",
+        "forDestination": "auditorium",
+        "corridorId": "walk"
+      },
+      {
+        "id": "s5",
+        "at": "east",
+        "forDestination": "auditorium",
+        "corridorId": "finish"
+      }
+    ]
+  },
+  "summary": {
+    "population": 500,
+    "counts": {
+      "waiting": 0,
+      "walking": 0,
+      "arrived": 500,
+      "loop-detected": 0,
+      "blocked": 0,
+      "missing-sign": 0,
+      "inaccessible": 0,
+      "dead-end": 0,
+      "invalid-route": 0
+    },
+    "spawned": 500,
+    "completed": 500,
+    "failed": 0,
+    "topFailure": null,
+    "elapsedS": 124.87287,
+    "completionPercent": 100,
+    "successPercent": 100,
+    "totalDistanceM": 52000,
+    "failedDistanceM": 0,
+    "successful": {
+      "actualM": 52000,
+      "optimalM": 42000,
+      "extraM": 10000,
+      "avoidablePercent": 19.23076923076923,
+      "detourPercent": 23.80952380952381,
+      "averageTimeS": 74.513707252,
+      "averageDistanceM": 104
+    }
+  },
+  "failures": []
+}
