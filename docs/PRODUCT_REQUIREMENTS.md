@@ -35,7 +35,7 @@ Each row defines a planned acceptance check. The [worked example](GRAPH_MODEL.md
 | ID | Requirement | Acceptance check |
 | --- | --- | --- |
 | F01 | Edit a map | Start an empty draft. Create, label, move and remove nodes. Connect them with corridors and set lengths, closures and step-free eligibility. Moving a node preserves lengths and sign targets. Confirm affected references before deletion. Explain missing prerequisites before running an incomplete draft. |
-| F02 | Configure signs and destinations | Assign a fixed direction or a pair of reversible directions to neighboring nodes. Reject a non-neighbor. Switching the active destination uses only that destination's signs. |
+| F02 | Configure signs and destinations | Assign one outgoing corridor or a reversible pair by corridor ID. Distinguish parallel corridors and reject incoming-only directions. Switching the active destination uses only that destination's signs. |
 | F03 | Use an optional background | Load, position, scale and remove a local floor-plan image. With no image, editing and validation still work. Exported map JSON excludes image content and local paths. |
 | F04 | Save and recover work | Export a versioned JSON map and reimport it with equivalent topology, coordinates, signs, closures and settings. Explain invalid input without replacing the open map. |
 | F05 | Simulate individual visitors | Select a seed and count. Play, pause, resume, change speed and reset. A missing sign stops a visitor even when a short physical route exists. Paused state stays fixed and reset reproduces the original run. |
@@ -70,7 +70,7 @@ From each entrance, for **every** required profile, an eligible physical path mu
 
 ## Proposed success measures
 
-These are targets for future evaluation. No measurements, user tests or test results are recorded here.
+These are targets for future evaluation. [Engine checks and microbenchmarks](../evidence/ENGINE_VERIFICATION.md) cover individual algorithms only. Crowd, solver and usability targets remain unevaluated.
 
 - **Correctness** — All curated cases produce the expected per-route status and witness. Exact repairs match an independent oracle on every case in a bounded small-graph suite. Zero unverified plans are offered for installation.
 - **Reproducibility** — On 100 recorded seeds, two runs at different playback speeds produce identical logical outcomes and failure edits for each seed and input.
