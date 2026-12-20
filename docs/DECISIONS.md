@@ -85,3 +85,17 @@ The initial decisions describe the proposed MVP. Subsequent records identify ado
 **Consequence.** A repeated signed node proves a cycle for a fixed snapshot, destination and profile. If an approach later changes the selected exit, expand the cycle key and revisit the installation proof. The old planning JSON requires explicit directions and corridor references. No released file format predates this schema.
 
 **Evidence.** The [engine verification record](../evidence/ENGINE_VERIFICATION.md) covers the four-node regression, worked exhibition, large walks and seeded oracle comparisons.
+
+## ADR-009 — Editable drafts and live route verification
+
+**Accepted 2026-12-20 · Milestone 05.** An organizer needs to build a map incrementally and deliberately reproduce bad directions. A blocked exit can still have a sign pointing to it.
+
+**Choice.** Keep the schema v1 navigation map in a single Zustand project. Derive React Flow elements, engine snapshots and diagnostics. Buffer drag positions locally and commit one history entry on release. Keep 50 undo steps. Project the canvas vertically on narrow portrait screens and invert the transform for edits.
+
+Validate structural constraints on edits. Allow missing entrance and destination fields only while drafting. Offer actual outgoing arcs including closures, and show profile eligibility separately. Reject a one-way change that would invalidate an existing instruction. Confirm deletion and remove dependent references in one transaction.
+
+**Alternatives.** Keeping editable React Flow arrays alongside a separate graph would require synchronized writes and conflict handling. Recomputing distances from drawing coordinates would change the physical baseline whenever a node moved. Automatically redirecting signs would conceal the failures that the product should expose.
+
+**Consequence.** Complete maps can contain loops, missing signs and blocked instructions. Local storage holds one versioned draft and export is an explicit portable snapshot. Synchronous analysis is bounded by editor input limits. Future larger maps need profiling before moving analysis to a worker.
+
+**Evidence.** See the [editor verification record](../evidence/EDITOR_VERIFICATION.md).

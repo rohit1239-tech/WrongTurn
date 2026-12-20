@@ -1,0 +1,233 @@
+.diagnostics {
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.tabs,
+.tabs button,
+.tabs span,
+.outcome,
+.metrics span,
+.steps,
+.issues button,
+.all-clear {
+  display: flex;
+  align-items: center;
+}
+.tabs {
+  padding: 0 13px;
+  gap: 8px;
+  min-height: 45px;
+}
+.expanded .tabs {
+  border-bottom: 1px solid var(--border);
+}
+.tabs > button[aria-pressed] {
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  height: 45px;
+  padding: 0 10px;
+  font-weight: 550;
+  font-size: 13px;
+  gap: 8px;
+  border-bottom: 2px solid transparent;
+}
+.tabs > button[aria-pressed='true'] {
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+.tabs svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.tabs span {
+  font: 12px var(--mono);
+  gap: 5px;
+  color: #9baac1;
+}
+.tabs span svg.lucide,
+.outcome svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+.outcome {
+  border-radius: 20px;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 570;
+  background: #10312c;
+  margin-left: auto;
+}
+.outcome.error {
+  background: #321d29;
+}
+.route-details,
+.issues {
+  height: clamp(123px, 14vh, 150px);
+  padding: 15px 24px;
+  overflow: auto;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.metrics > div + div {
+  border-left: 1px solid var(--border);
+  padding-left: clamp(16px, 2vw, 40px);
+}
+.metrics > div {
+  color: var(--cyan);
+}
+.metrics > div:nth-child(2) {
+  color: var(--violet);
+}
+.metrics > div:last-child {
+  color: var(--green);
+}
+.metrics span {
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--sub);
+}
+.metrics svg.lucide {
+  width: 16px;
+  height: 16px;
+  color: var(--cyan);
+}
+.metrics > div:nth-child(2) svg {
+  color: var(--violet);
+}
+.metrics > div:last-child svg {
+  color: var(--green);
+}
+.metrics strong {
+  display: block;
+  font: 600 22px/1.22 var(--mono);
+  margin-top: 4px;
+  letter-spacing: -0.7px;
+  overflow-wrap: anywhere;
+}
+.metrics small {
+  font-size: 15px;
+  font-weight: 500;
+  margin-left: -5px;
+}
+.steps {
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow: auto;
+  white-space: nowrap;
+  padding-bottom: 4px;
+}
+.steps span {
+  font-weight: 550;
+  margin-right: 7px;
+}
+.steps svg.lucide {
+  width: 12px;
+  height: 12px;
+}
+.steps button {
+  color: var(--sub);
+  padding: 3px;
+  flex-shrink: 0;
+}
+.steps.error button {
+  color: var(--red);
+}
+.issues {
+  padding: 5px 12px;
+}
+.issues button,
+.all-clear {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 11px;
+  text-align: left;
+  white-space: normal;
+  font-size: 13px;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+}
+.issues strong {
+  font-weight: 550;
+}
+.issues code {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.issues small {
+  display: block;
+  color: var(--muted);
+  margin-top: 3px;
+  font-size: 12px;
+}
+.all-clear {
+  height: 100%;
+  font-weight: 550;
+  color: var(--green);
+}
+@media (max-width: 650px) {
+  .tabs {
+    gap: 2px;
+    flex-wrap: wrap;
+    padding: 0 6px;
+  }
+  .tabs > button[aria-pressed] {
+    padding: 0 4px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .tabs > button:first-child svg {
+    display: none;
+  }
+  .tabs .icon {
+    width: 26px;
+    margin-left: auto;
+  }
+  .tabs .outcome {
+    position: absolute;
+    top: -48px;
+    left: 12px;
+    font-size: 12px;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .tabs {
+    position: relative;
+    gap: 8px;
+  }
+  .tabs > button[aria-pressed] {
+    gap: 7px;
+    padding-inline: 6px;
+  }
+  .route-details,
+  .issues {
+    padding: 10px;
+    height: 135px;
+  }
+  .metrics > div + div {
+    padding-left: 9px;
+  }
+  .metrics strong {
+    font-size: 18px;
+  }
+  .metrics span {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .metrics svg.lucide {
+    width: 13px;
+  }
+  .steps {
+    margin-top: 15px;
+    flex-wrap: wrap;
+    gap: 3px 4px;
+  }
+}
