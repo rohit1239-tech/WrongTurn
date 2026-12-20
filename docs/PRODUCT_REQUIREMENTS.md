@@ -70,7 +70,7 @@ From each entrance, for **every** required profile, an eligible physical path mu
 
 ## Proposed success measures
 
-These are targets for future evaluation. [Engine checks and microbenchmarks](../evidence/ENGINE_VERIFICATION.md) cover individual algorithms only. Crowd, solver and usability targets remain unevaluated.
+These are targets for future evaluation. [Engine checks and microbenchmarks](../evidence/ENGINE_VERIFICATION.md) cover individual algorithms only. The [simulation verification record](../evidence/SIMULATION_VERIFICATION.md) adds local draw and pause observations. End-to-end displayed frame rate, solver and usability targets remain unevaluated.
 
 - **Correctness** — All curated cases produce the expected per-route status and witness. Exact repairs match an independent oracle on every case in a bounded small-graph suite. Zero unverified plans are offered for installation.
 - **Reproducibility** — On 100 recorded seeds, two runs at different playback speeds produce identical logical outcomes and failure edits for each seed and input.

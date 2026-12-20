@@ -14,6 +14,7 @@ import {
   MoveUpRight,
   PanelLeftClose,
   Pencil,
+  Play,
   Redo2,
   Repeat2,
   RotateCcw,
@@ -36,15 +37,18 @@ function replace(project: Project) {
   )
     loadProject(project)
 }
-async function importFile(file: File) {
+async function importFile(file: File, picker: HTMLInputElement) {
   try {
     if (file.size > maxBytes) throw Error(sizeMessage)
-    replace(decode(await file.text()))
+    const text = await file.text()
+    // Ignore a late read if the editor has been closed to run a simulation.
+    if (picker.isConnected) replace(decode(text))
   } catch (error) {
+    if (!picker.isConnected) return
     notify('Import failed. ' + (error instanceof Error ? error.message : 'Cannot read this file.'))
   }
 }
-export function Toolbar() {
+export function Toolbar({ simulate }: { simulate: () => void }) {
   const { project, status, past, future } = useEditor()
   const input = useRef<HTMLInputElement>(null)
   const Status = status === 'saved' ? CloudCheck : status === 'pending' ? LoaderCircle : CloudOff
@@ -117,7 +121,7 @@ export function Toolbar() {
           onChange={(e) => {
             const file = e.target.files?.[0]
             e.target.value = ''
-            if (file) void importFile(file)
+            if (file) void importFile(file, e.currentTarget)
           }}
         />
         <button title="Import JSON" aria-label="Import JSON" onClick={() => input.current?.click()}>
@@ -140,13 +144,21 @@ export function Toolbar() {
           <span>Export</span>
         </button>
         <button
-          className="primary"
           aria-label="Validate map"
           title="Validate map"
           onClick={() => update({ panel: 'issues', expanded: true, drawer: undefined, notice: '' })}
         >
           <ShieldCheck />
           <span>Validate map</span>
+        </button>
+        <button
+          className="primary"
+          aria-label="Simulate"
+          title="Simulate visitors"
+          onClick={simulate}
+        >
+          <Play fill="currentColor" />
+          <span>Simulate</span>
         </button>
       </div>
     </header>

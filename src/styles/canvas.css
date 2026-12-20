@@ -392,3 +392,20 @@ main:has(.wide) aside:not(.open) {
   left: calc(100% + 4px);
   transform: none;
 }
+
+@media (min-width: 561px) and (max-width: 650px) {
+  .place-label.label-left {
+    margin-left: -34px;
+  }
+  .place-label.label-right {
+    margin-left: 34px;
+  }
+}
+@media (max-width: 350px) and (max-height: 680px) {
+  .float-bar {
+    top: 4px;
+  }
+  .float-bar button {
+    height: 26px;
+  }
+}

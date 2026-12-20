@@ -1,6 +1,6 @@
 # Graph model and correctness contract
 
-**Schema 1 · implemented in Milestone 04.** See the [public API](NAVIGATION_ENGINE.md), [requirements](PRODUCT_REQUIREMENTS.md) and [architecture](ARCHITECTURE.md). Crowd simulation and repair are design notes below.
+**Schema 1 · implemented in Milestone 04.** See the [public API](NAVIGATION_ENGINE.md), [requirements](PRODUCT_REQUIREMENTS.md) and [architecture](ARCHITECTURE.md). See the [implemented crowd model](SIMULATION_ENGINE.md) and the proposed repair model below.
 
 ## Two different questions
 
@@ -107,13 +107,11 @@ For successful walks, flag distances greater than 1.5 times the eligible baselin
 
 ## Visitors and replay
 
-**Planned.**
+**Milestone 06.** The [simulation engine](SIMULATION_ENGINE.md) assigns stable IDs, balances selected entrances in sorted order and generates profiles, speeds and spawn times using separate deterministic streams. It shares the signed trace and eligible physical baseline for each sampled entrance and profile. A physical path never supplies a missing sign. A single run can sample only part of the required audit matrix.
 
-A visitor record needs an ID, entrance, profile, current node or in-progress corridor with direction and progress, distance traveled, first-visit indices or equivalent trace, and status (waiting, moving, arrived, missing, blocked, restricted or loop). Detour is an audit flag on arrival. A visitor attempts a new instruction only at a node.
+Each simulation uses a detached, frozen schema 1 map. The event clock uses integer microseconds. Progress comes from elapsed travel time, speed and cumulative physical corridor lengths. A repeated node terminates movement at the end of the cycle-closing traversal. Simultaneous terminal events use visitor ID order. Export includes the snapshot, configuration, seed, generator and engine versions, aggregate results and failed journeys. Editing requires exiting the run.
 
-Use a fixed logical tick and integer progress units. Record engine and generator versions, separate crowd and chaos seeds, count, spawn rules, tick settings, map snapshot, destination, profiles and ordered edits. Use one versioned deterministic generator per stream with an unsigned 32-bit seed. Choose starts from all required entrance/profile pairs in stable order, including disconnected starts, and randomize spawn ticks. Visitor IDs break simultaneous ties. Playback speed affects scheduling only. Do not draw random values on render, pause or worker message arrival.
-
-Chaos selects from a stably sorted list of eligible operations and targets, rebuilt after each edit. Record the actual action, target and before/after values. Replaying the edits must check their preconditions. Changing the destination or graph starts a fresh scenario. Do not reinterpret a partial walk against changed signs.
+**Planned failure injection.** Chaos selects from a stably sorted list of eligible operations and targets, rebuilt after each edit. Record the actual action, target and before/after values. Replaying the edits must check their preconditions. Changing the destination or graph starts a fresh scenario. Do not reinterpret a partial walk against changed signs.
 
 ## Repair objective and search
 

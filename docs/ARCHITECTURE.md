@@ -1,6 +1,6 @@
 # WrongTurn architecture
 
-**Milestone 05.** The React [map editor](MAP_EDITOR.md) calls the [navigation engine](NAVIGATION_ENGINE.md) in the browser. The worker, simulation, printable reports and repair modules below remain planned. See the [decision records](DECISIONS.md) and [graph contract](GRAPH_MODEL.md).
+**Milestone 06.** The React [map editor](MAP_EDITOR.md) and [live simulation](SIMULATION_ENGINE.md) use the same [navigation engine](NAVIGATION_ENGINE.md). Everything runs locally. The worker, printable reports and repair modules below remain proposals. See the [decision records](DECISIONS.md) and [graph contract](GRAPH_MODEL.md).
 
 ## Engine boundary today
 
@@ -29,27 +29,28 @@ The walk and shortest-path modules operate independently. They share direction a
 3. `src/editor/adapter.ts` projects domain entities, selected IDs and the active report into controlled React Flow elements. `Canvas.tsx` owns the temporary drag positions. React Flow owns the viewport. Only a completed drag changes the project. Pixel coordinates never set corridor lengths.
 4. `src/editor/files.ts` validates versioned imports before replacement. A debounced local snapshot may include an incomplete draft. Public downloads require a structurally valid map. Navigation failures are valid test inputs.
 
-## Planned system boundary
-
-Use one static client, one in-memory editor store and one compute worker to start. Keep navigation rules inside a plain TypeScript module that can run in a test process or a worker. No server receives venue data.
+## Current simulation path
 
 ```mermaid
 flowchart LR
-    User[Organizer] --> Editor[React and React Flow]
-    Editor -->|Edit commands| Store[Zustand scenario]
-    Store -->|Map and selections| Editor
-    Files[Local JSON] -->|Checked import| Store
-    Store -->|Map export| Files
-    Store -->|Frozen request| Worker[TypeScript Web Worker]
-    Worker --> Engine[Navigation engine]
-    Engine --> Worker
-    Worker -->|Progress and results| Store
-    Worker -->|Tagged visitor frames| View[PixiJS overlay]
-    Store -->|Viewport and controls| View
-    Store -->|Current audit and verified plan| Kit[pdf-lib documents]
+    Editor[React Flow and Zustand] -->|Validated map| Input[Frozen snapshot and configuration]
+    Input --> Routes[Cached analysis by entrance and profile]
+    Input --> Visitors[Seeded visitor assignments]
+    Routes --> Clock[Terminal schedule and physical progress]
+    Visitors --> Clock
+    Browser[Playback controller] -->|Elapsed seconds| Clock
+    Clock -->|Frame| View[Canvas 2D]
+    Editor -->|Geometry and viewport| View
+    Clock -->|Throttled updates| UI[Statistics, events and inspection]
+    Clock -->|Completed run| Output[Local JSON export]
 ```
 
-The editor and overlay share a world-to-screen transform. React Flow owns pan, zoom and node interaction. PixiJS draws visitors in a pointer-transparent layer. A text view exposes the same route results without requiring the canvas.
+1. **Start.** The toolbar opens a lazy-loaded workspace. The editor store retains the map and history. The simulation has no editing commands. A late file read is ignored when its editor input has unmounted. Validation reports an incomplete draft without mutating it.
+2. **Compute.** `src/engine/simulation/` uses ordinary TypeScript. Each visitor references a shared journey. The sign-following trace determines motion. Dijkstra supplies a comparison for the same profile. Absolute cumulative distances let one update cross many corridors and stop at the exact scheduled terminal tick. No browser APIs enter these decisions.
+3. **Present.** `src/features/simulation/usePlayback.ts` schedules one animation callback while visible and running. The render subscriber receives current frames. React receives a summary snapshot about every 100 ms plus state transitions. `src/editor/geometry.ts` supplies the quadratic used by the SVG and the Canvas 2D layer. Hit tests use the actual painted screen coordinates. A keyboard-accessible list provides the same selection.
+4. **Finish.** A snapshot, configuration, summary and failure records can be downloaded at completion. Reset discards runtime progress. Exiting unmounts the renderer and returns to the original project. The local draft never contains visitor state.
+
+See [ADR-010](DECISIONS.md#adr-010--event-based-simulation-and-canvas-2d) and [local measurements](../evidence/SIMULATION_VERIFICATION.md) for the renderer and threading choice.
 
 ## Proposed layout
 
@@ -61,7 +62,7 @@ src/
   worker/       message types, scheduling, cancellation and run isolation
   state/        scenario edits, selection, revision and result acceptance
   editor/       React Flow adapters, keyboard controls and property forms
-  crowd/        PixiJS scene, viewport transform and interpolation
+  features/simulation/  playback, panels, Canvas 2D scene and viewport projection
   reports/      printable signs, audits and volunteer sheets
   io/           JSON parsing, version checks and local file handling
   app/          React composition, workflow controls and accessible summaries
@@ -78,17 +79,18 @@ Keep unit tests near the domain modules. Keep an independent small-case oracle i
 | Owner | Authoritative data | Boundary |
 | --- | --- | --- |
 | Domain engine | Rules for maps, routes, seeds, ticks and repairs | Pure calculations or state transitions over explicit input. No UI types, browser clocks, files or worker globals. |
-| Editor store | Current map, transient selections, active request, run settings and accepted summaries | Convert editor actions into validated domain edits. Keep one canonical map. Derive React Flow nodes and edges from it. |
+| Editor store | Current map, history and transient editor selections | Convert editor actions into validated domain edits. Keep one canonical map. Derive React Flow nodes and edges from it. |
 | Local I/O | Untrusted files and serialization | Check size and shape before constructing a map. Validate domain invariants before atomic replacement. Keep the optional image local and release its object URL when replaced. |
-| Worker adapter | Private snapshot, job ID, tick counter and current visitor state | Batch compute work, honor cancellation, send compact frames and structured results. Never edit the working map. |
+| Simulation workspace | Per-run configuration, frame stream and selected visitor | Publish sampled views and clean up animation, visibility and input listeners on exit. |
+| Worker adapter (planned) | Private snapshot, job ID, tick counter and current visitor state | Batch compute work, honor cancellation, send compact frames and structured results. Never edit the working map. |
 | Presentation | Viewport, focus, animation interpolation and human-readable explanations | Keep per-frame positions outside React state. Offer keyboard forms for placement, movement and connections as well as dragging. |
-| Reports | A fixed export input | Compose a PDF from the same accepted audit, original map and proposed changes shown on screen. Avoid running a second solver during export. |
+| Reports (planned) | A fixed export input | Compose a PDF from the same accepted audit, original map and proposed changes shown on screen. Avoid running a second solver during export. |
 
 **Drafts and complete maps.** Allow an empty editor draft and show what is missing. Enforce valid references as users connect nodes. Require an entrance, a selected destination and the remaining [map invariants](GRAPH_MODEL.md#map-and-invariants) before running, repairing or exporting. Missing signs and blocked routes remain diagnosable. Warn about unsaved edits before replacing a draft or leaving the page.
 
 Do not mirror the full visitor array into Zustand on each tick. Keep aggregate counts and selected traces available at a lower update rate. Use a bounded live status region for meaningful changes such as pause, completion and detected issues. Avoid announcing individual frames.
 
-## A run from edit to export
+## Proposed worker workflow for future repair jobs
 
 ```mermaid
 sequenceDiagram
@@ -118,7 +120,7 @@ sequenceDiagram
 
 1. **Edit.** Validate each edit against the draft rules. A committed map change, including a destination switch or a chaos edit, increments the saved map's revision, advances a local generation and clears dependent results. An import preserves its file revision but always advances the local generation. Pan, zoom and selection do not change the map.
 2. **Run.** Send a structured-clone snapshot with generation, unique job ID, settings and engine version. Check both identifiers on every response, including frames, errors and completion. A reset or restart replaces the job ID. Retain results only for matching inputs.
-3. **Play.** The worker advances fixed logical ticks. Draw between snapshots without feeding rendering time into the engine. Pause at a tick boundary and acknowledge the final tick. Reset rebuilds from the initial snapshot and seeds. Faster playback may skip drawings, never decisions.
+3. **Play.** If future measurements justify moving simulation to a worker, preserve the event clock and tagged immutable inputs. The UI can skip frames without changing the route decisions or final outcomes.
 4. **Search.** Pause the simulation before a repair to avoid competing jobs. Yield between bounded batches so cancellation messages can be processed. On failure or cancellation keep the map editable and discard partial recommendations. Restart a failed worker from the retained input only on request.
 5. **Export or apply.** Present original and proposed routes side by side. Capture the current input and checked plan together for export. Confirm the input still matches before offering the download. Applying the plan creates one new revision, invalidates the old advice and triggers a fresh audit. Allow export of the current audit even when no repair exists.
 
@@ -129,7 +131,7 @@ sequenceDiagram
 | Physical reachability | Forward BFS, or one reverse BFS for all unreachable entrances | Reverse only eligible directed arcs. Preserve parallel corridors by ID. |
 | Weighted baseline | Forward Dijkstra per route with a binary min-heap | Returns an ordered witness. A future bulk audit could share a distance table by searching reversed arcs per profile. |
 | Signed behavior | Direct walk with a first-visit index | Gives an actionable cycle witness. Only deterministic, memoryless directions support this proof. |
-| Crowd | Seeded starts and spawn ticks, fixed progress, independent visitors | Repeats the same local rules for many visitors. Crowd density is illustrative and cannot establish throughput. |
+| Crowd | Balanced entrances, seeded assignments and a physical event clock | Repeats the same local rules for many visitors. Crowd density is illustrative and cannot establish throughput. |
 | Exact repair | Subsets by increasing flip count through 12 reversible signs | Auditable lower-cost elimination. Cost grows exponentially. Keep physical distances outside the candidate loop. |
 | Larger maps | Deterministic limited search on singles and pairs | Easy to bound and explain. Can miss feasible plans. Show the heuristic label and limit. |
 | Installation | Order by remaining hops on final routes and replay every prefix | Exploits one outgoing direction per location. Retest the argument if profiles can use different signs. |
@@ -138,10 +140,10 @@ The [graph model](GRAPH_MODEL.md#repair-objective-and-search) defines feasibilit
 
 ## Performance and verification strategy
 
-- Begin with indexed adjacency and a single worker. Separate timing for serialization, logical ticks, repair, frame delivery and painting. The proposed [measurement protocol](PRODUCT_REQUIREMENTS.md#proposed-success-measures) includes a reference fixture and control latency.
-- Reuse sprites and send just visitor IDs, positions or edge progress and statuses. Retain the newest drawable frame under load. Consider transferable buffers only if copying is a measured bottleneck. Do not add a worker pool before measuring cancellation and responsiveness.
+- Profile indexed graph construction, route caching, logical advance, marker drawing and interaction separately. Measure serialization and repair when introducing worker jobs. The proposed [measurement protocol](PRODUCT_REQUIREMENTS.md#proposed-success-measures) includes a reference fixture and control latency.
+- Keep graph construction and route search outside drawing. If using a worker later, send only visitor IDs, progress and statuses. Retain the newest drawable frame under load. Consider transferable buffers only if copying is a measured bottleneck. Do not add a worker pool before measuring cancellation and responsiveness.
 - Keep immutable job inputs and bounded histories. Limit import bytes, graph counts and image dimensions before expensive processing. Select and document concrete limits from device trials before release.
-- Separate Node engine tests from jsdom component tests. The engine suite checks seeded small graphs against an independent Bellman–Ford reference and stresses long walks. Playwright currently verifies the workspace. Add worker, edit, repair and export journeys when those modules exist.
+- Separate Node engine tests from jsdom component tests. The engine suite checks seeded small graphs against an independent Bellman–Ford reference and stresses long walks. Playwright verifies editing, playback, inspection and local exports. Add worker and repair journeys when those modules exist.
 - GitHub Actions runs both Vitest projects on changes. Keep the [engine benchmark](../tests/benchmark.engine.ts) separate from CI pass criteria. Scheduled simulation testing and deployment remain planned.
 
 ## Five largest engineering risks

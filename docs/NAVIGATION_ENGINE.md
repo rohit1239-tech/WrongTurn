@@ -143,4 +143,4 @@ The graph length bound limits each path cost to 1127 bits. Integer addition and 
 
 ## Scope and extensions
 
-Only the engine and fixtures are implemented. Single-route analysis recomputes the physical baseline. A bulk audit can later reuse reversed distance tables. An approach-sensitive policy would need a richer loop key. Crowd timing, capacity, sign repairs and human decision errors remain outside this library. See [verification results](../evidence/ENGINE_VERIFICATION.md) for reproducible checks and measurement limits.
+The [simulation](SIMULATION_ENGINE.md) caches this analysis per sampled entrance and profile on a frozen map. Single-route analysis recomputes the physical baseline. A bulk audit can later reuse reversed distance tables. An approach-sensitive policy would need a richer loop key. Capacity, sign repairs and human decision errors remain outside this library. See [verification results](../evidence/ENGINE_VERIFICATION.md) for reproducible checks and measurement limits.

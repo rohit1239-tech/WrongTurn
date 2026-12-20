@@ -38,6 +38,8 @@ This gives later work a stable reference and separates mistakes in route semanti
 
 ## Days 15–21 · Simulate and solve
 
+**Milestone 06 update.** The original day 15–17 implementation ideas below are retained for traceability. [ADR-010](DECISIONS.md#adr-010--event-based-simulation-and-canvas-2d) records the implemented event clock and Canvas 2D layer. A worker and PixiJS remain optional if future measurements justify them. See the [verification record](../evidence/SIMULATION_VERIFICATION.md).
+
 | Day | Stage | Small deliverable | Depends on | Exit check |
 | --- | --- | --- | --- | --- |
 | 15 | Build | Add seeded starts, spawn ticks and independent visitor state. | A | Repeat a seed and compare visitor IDs, starts, traces and final status against direct walks. |

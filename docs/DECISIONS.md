@@ -36,6 +36,8 @@ The initial decisions describe the proposed MVP. Subsequent records identify ado
 
 ## ADR-004 — Reproducible worker simulation
 
+**Superseded for crowd playback by [ADR-010](#adr-010--event-based-simulation-and-canvas-2d).**
+
 **Context.** Changing playback speed or dragging the viewport must not alter which visitors get stuck.
 
 **Choice.** Run plain TypeScript engine transitions in a single Web Worker using fixed ticks, versioned seeds and tagged snapshots. Render positions with a PixiJS overlay. Pause playback for repair searches.
@@ -99,3 +101,17 @@ Validate structural constraints on edits. Allow missing entrance and destination
 **Consequence.** Complete maps can contain loops, missing signs and blocked instructions. Local storage holds one versioned draft and export is an explicit portable snapshot. Synchronous analysis is bounded by editor input limits. Future larger maps need profiling before moving analysis to a worker.
 
 **Evidence.** See the [editor verification record](../evidence/EDITOR_VERIFICATION.md).
+
+## ADR-010 — Event-based simulation and Canvas 2D
+
+**Accepted 2026-12-20 · Milestone 06.** Visitors follow static signs independently. Drawing speed, map scale and playback controls must leave the witnessed routes and collective walking impact reproducible.
+
+**Choice.** Freeze a validated map for a run. Cache the existing navigation analysis for each sampled entrance and profile. Generate independent visitor assignments from versioned seed streams, order terminal events by integer time and ID, and sample physical progress from cumulative signed distances. Stop at the first witnessed failure. Summaries consume completed journeys and keep failed distances separate.
+
+Use a pointer-transparent Canvas 2D overlay on the React Flow workspace. Share the SVG curve and viewport, draw markers outside the component tree and publish throttled statistics. Keep the event clock independent of the animation callback. Cancel playback resources on exit and retain the editable project in Zustand.
+
+**Alternatives.** PixiJS could batch sprites with a GPU renderer. It would add a dependency, a separate renderer lifecycle and device considerations. Canvas 2D handled the measured 500-visitor scenes with no extra dependency. PixiJS was evaluated as a design option only. A worker could help expensive searches, but the measured preparation and per-frame work here did not justify a second scheduling and serialization boundary. Fixed movement steps would add iteration and rounding across long frames. The signed trace already supplies a finite schedule.
+
+**Consequence.** Precomputation depends on fixed signs, physical distances and independent walking speeds. A map change requires a fresh run. Collision avoidance, crowd pressure, queue capacity and certified pedestrian safety modelling are outside this model. Revisit the architecture if interactions between visitors or slower-device profiles change these assumptions.
+
+**Evidence.** [Engine contract](SIMULATION_ENGINE.md) and [local verification](../evidence/SIMULATION_VERIFICATION.md), including separate Node and headless browser timings.
