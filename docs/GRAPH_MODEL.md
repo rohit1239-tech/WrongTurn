@@ -1,11 +1,11 @@
 # Graph model and correctness contract
 
-**Proposed v1 semantics.** This is a specification for future implementation. The [requirements](PRODUCT_REQUIREMENTS.md) define product acceptance. The [architecture](ARCHITECTURE.md) describes the engine boundary.
+**Schema 1 · implemented in Milestone 04.** See the [public API](NAVIGATION_ENGINE.md), [requirements](PRODUCT_REQUIREMENTS.md) and [architecture](ARCHITECTURE.md). Crowd simulation and repair are design notes below.
 
 ## Two different questions
 
-1. **Can a person get there?** Physical space is an undirected weighted graph. Filter its corridors for the travel profile. Find the shortest eligible distance to the active destination.
-2. **Where will the signs take them?** For that destination the signs define a partial function from each location to at most one neighbor. Follow the function until arrival, a stop or a repeated node.
+1. **Can a person get there?** Physical space is a weighted graph. Each corridor contributes one directed arc or a pair of opposite arcs. Keep only eligible arcs for the travel profile. BFS answers reachability. Dijkstra finds the shortest available route in metres.
+2. **Where will the signs take them?** For a given destination the signs define a partial function from locations to outgoing corridor IDs. Follow the function until arrival, a stop or a repeated node.
 
 A corridor can exist without an instruction. An instruction can point at a closed corridor. Keeping both facts allows the audit to explain a broken route.
 
@@ -13,19 +13,18 @@ A corridor can exist without an instruction. An instruction can point at a close
 
 | Object | Fields and meaning |
 | --- | --- |
-| Map | `schemaVersion` is 1. `mapId` identifies the venue map. `revision` is a nonnegative integer for identifying saved edits. `activeDestination` references one destination. `requiredProfiles` contains `standard` and optionally `stepFree`. |
-| Node | Unique `id`, nonblank `label`, `kind` of `entrance`, `junction` or `destination`, and finite `x`, `y` in floor-plan units. Positive x points right and positive y down. Coordinates affect display and printed orientation only. |
-| Entrance | A starting node. Require at least one. An entrance visited mid-route follows the same sign rules as a junction. |
-| Destination | At least one must exist. The active one absorbs visitors immediately. Inactive destinations act as ordinary waypoints for the active target. |
-| Corridor (edge) | Unique `id`, distinct endpoint IDs `a` and `b`, positive integer `lengthM` in metres, and explicit booleans `blocked` and `stepFree`. Each unordered endpoint pair occurs at most once. |
-| Directional sign | Unique `id`, source `at`, target destination `forDestination`, current neighbor `to` and optional alternate neighbor `reverseTo`. At most one sign per (source, target destination). Without an alternate the sign is fixed. |
+| Map | `schemaVersion` is 1. `mapId` identifies the map. `revision` is a nonnegative safe integer. `activeDestination` references one destination. `requiredProfiles` contains `standard` once and optionally `stepFree` once. |
+| Node | Unique `id`, nonblank `label`, `kind` and finite `x`, `y` in floor-plan units. Positive x points right and positive y down. Coordinates never determine distance. |
+| Node kinds | Require at least one `entrance` and one `destination`. The chosen destination absorbs the visitor immediately. Other destinations, entrances in transit, `junction`, `waypoint`, `stairs` and `elevator` use the same instruction rule. |
+| Corridor | Unique `id`, distinct endpoint IDs `a` and `b`, positive finite `lengthM` in metres, explicit booleans `blocked` and `stepFree`. Direction `forward` permits a → b. Direction `both` also permits b → a. Parallel corridors have different IDs. |
+| Sign | Unique `id`, placement `at`, target `forDestination`, selected `corridorId` and optional `reverseCorridorId`. At most one sign per placement and target. Without an alternate the sign is fixed. |
 
-- Use stable, nonempty ASCII identifiers and ordinal ID ordering for ties. Labels need not be unique. Display IDs alongside ambiguous labels. IDs are unique within each collection.
-- All references must resolve. Both sign options must be distinct physical neighbors of the source. A sign cannot originate at its own target destination. A flip swaps the two options. Never infer the alternate from screen geometry.
-- Standard travel allows every open corridor. Step-free travel also requires `stepFree: true` on each traversed corridor. Both profiles read the same instruction. Never guess eligibility from a background image or silently default an unknown value to accessible.
-- Reject unknown schema versions, duplicate IDs or profiles, invalid field types, self-edges, parallel edges, invalid references and unsafe numbers. Bound inputs before allocation and ensure simple-path sums and detour comparisons fit safe integer arithmetic. Reject malformed imports with a field path and leave the current map intact.
-- Disconnected components, blocked sign choices, absent signs and cycles are valid **scenarios**. Diagnose them after import. A corridor deletion must resolve any signs referring to it, including alternates. A closure preserves those references.
-- Persist the map as JSON. Keep image bytes, local paths, transient visitors, playback speed and worker state out of it. Pair a frozen input map with separate run settings and ordered chaos edits for replay. A revision alone cannot identify different imports.
+- Use nonempty printable ASCII identifiers without whitespace. Compare IDs by ordinal string order. Labels may repeat. IDs are unique within each collection.
+- All references must resolve. Both sign options must be distinct outgoing corridors at the placement. They may lead to the same neighbor. A destination cannot have a sign for itself. A future flip swaps the two corridor IDs.
+- Standard travel permits all open arcs. Step-free travel also requires `stepFree: true` and excludes corridors touching a stairs node. A lift never overrides an explicit restriction. Both profiles read the same sign.
+- Each of the three entity arrays is limited to 100,000 records. Edge length is capped at `Number.MAX_SAFE_INTEGER / nodeCount` metres to keep bounded walk sums within a practical numeric range. Lengths are JavaScript numbers. The engine [sums their binary values exactly](NAVIGATION_ENGINE.md#distance-and-comparison) and returns distances rounded once to a number. Enforce file byte limits separately before parsing when file import is added.
+- Duplicates, bad types, self-edges, conflicts and invalid references prevent construction. Disconnected components, blocked sign choices, missing directions and cycles are valid scenarios. Closures preserve sign references.
+- Store the source map as JSON. Exclude image bytes, local paths, transient visitors, playback speed and worker state. A revision alone cannot identify different imports. The pre-implementation draft used neighbor IDs. Replace those references with the intended corridor IDs and assign a direction to every corridor. Never guess between parallel edges.
 
 ## Worked map
 
@@ -43,20 +42,20 @@ This synthetic fixture describes the situation **after** corridor AD closes. Its
     { "id": "E2", "kind": "entrance", "label": "East gate", "x": 14, "y": 4 },
     { "id": "A", "kind": "junction", "label": "Lobby", "x": 4, "y": 4 },
     { "id": "B", "kind": "junction", "label": "Atrium", "x": 10, "y": 4 },
-    { "id": "D", "kind": "destination", "label": "Hall", "x": 7, "y": 0 }
+    { "id": "D", "kind": "destination", "label": "Seminar Hall", "x": 7, "y": 0 }
   ],
   "corridors": [
-    { "id": "E1A", "a": "E1", "b": "A", "lengthM": 4, "blocked": false, "stepFree": true },
-    { "id": "E2B", "a": "E2", "b": "B", "lengthM": 4, "blocked": false, "stepFree": true },
-    { "id": "AB", "a": "A", "b": "B", "lengthM": 6, "blocked": false, "stepFree": true },
-    { "id": "AD", "a": "A", "b": "D", "lengthM": 6, "blocked": true, "stepFree": true },
-    { "id": "BD", "a": "B", "b": "D", "lengthM": 8, "blocked": false, "stepFree": true }
+    { "id": "E1A", "a": "E1", "b": "A", "direction": "both", "lengthM": 4, "blocked": false, "stepFree": true },
+    { "id": "E2B", "a": "E2", "b": "B", "direction": "both", "lengthM": 4, "blocked": false, "stepFree": true },
+    { "id": "AB", "a": "A", "b": "B", "direction": "both", "lengthM": 6, "blocked": false, "stepFree": true },
+    { "id": "AD", "a": "A", "b": "D", "direction": "both", "lengthM": 6, "blocked": true, "stepFree": true },
+    { "id": "BD", "a": "B", "b": "D", "direction": "both", "lengthM": 8, "blocked": false, "stepFree": true }
   ],
   "signs": [
-    { "id": "s1", "at": "E1", "forDestination": "D", "to": "A" },
-    { "id": "s2", "at": "E2", "forDestination": "D", "to": "B" },
-    { "id": "sA", "at": "A", "forDestination": "D", "to": "D", "reverseTo": "B" },
-    { "id": "sB", "at": "B", "forDestination": "D", "to": "A", "reverseTo": "D" }
+    { "id": "s1", "at": "E1", "forDestination": "D", "corridorId": "E1A" },
+    { "id": "s2", "at": "E2", "forDestination": "D", "corridorId": "E2B" },
+    { "id": "sA", "at": "A", "forDestination": "D", "corridorId": "AD", "reverseCorridorId": "AB" },
+    { "id": "sB", "at": "B", "forDestination": "D", "corridorId": "AB", "reverseCorridorId": "BD" }
   ]
 }
 ```
@@ -76,36 +75,39 @@ The four rows exhaust the two binary choices. Only the last satisfies all four e
 
 ## Validation and loop detection
 
-Compute physical distances once from the destination with Dijkstra's algorithm per profile. Positive measured lengths make hop count insufficient. An infinite distance means physically unreachable for that profile. Report that fact even if the signed walk also fails. With a finite baseline and a failed walk, include the failing location and attempted direction.
+Compute the physical baseline and the signed walk independently. Physical disconnection and a failed instruction can both be reported. Only traversed corridors count toward distance.
 
 ```text
-walk(map, entrance, profile):
-    v = entrance
-    path = []
-    firstIndex = empty map
-    metres = 0
+walk(graph, entrance, destination, profile, optional limit):
+    check the entrance, then the destination
+    path = [entrance], edges = [], firstIndex = empty map
     repeat:
-        if v == map.activeDestination:
-            return arrived(path + [v], metres)
+        v = last(path)
+        if v == destination: return arrived
         if v in firstIndex:
-            return loop(path + [v], path[firstIndex[v]:] + [v], metres)
-        firstIndex[v] = size(path)
-        append v to path
-        sign = instructionAt(v, map.activeDestination)
-        if sign is absent: return missing(path, v, metres)
-        edge = corridorBetween(v, sign.to)
-        if edge.blocked: return blocked(path, edge.id, metres)
-        if profile == stepFree and not edge.stepFree:
-            return restricted(path, edge.id, metres)
-        metres += edge.lengthM
-        v = sign.to
+            i = firstIndex[v]
+            return loop(path[i:], edges[i:])
+        if step budget exhausted: return step-limit-exceeded
+        firstIndex[v] = size(edges)
+        sign = instructionAt(v, destination)
+        if absent:
+            if there is an eligible exit to a node other than the previous one:
+                return missing-sign
+            return dead-end
+        record sign ID and resolve its outgoing corridor
+        if inconsistent: return invalid-sign
+        if closed: return blocked-corridor
+        if excluded by profile: return inaccessible-route
+        add corridor length, append corridor ID and append next node
 ```
 
-A fixed map, destination and profile give each node at most one successor. A revisit therefore proves repetition. Check arrival first. A walk traverses at most as many edges as there are nodes before it terminates or repeats. Store the repeated suffix as a loop witness. A mere timeout is never proof of a cycle.
+Even a sole exit requires a sign. A previous node changes only the diagnosis at an unsigned stop. No continuation depends on the incoming direction. A fixed map, target and profile therefore make the first repeated node conclusive evidence of a loop. The closing edge and repeated node are included in the witness. The walk makes at most V moves.
 
-For arrivals, compare `2 × walkedMetres > 3 × shortestMetres` to flag an excessive detour. The proposed ratio is a policy choice. Equality passes. A departure passes only with a finite baseline, arrival and no excessive detour. Audit the Cartesian product of entrances and required profiles, regardless of the crowd sample. Separately flag unused active signs facing a closure as warnings. Unused signs do not add repair obligations.
+For successful walks, flag distances greater than 1.5 times the eligible baseline with a [small rounding tolerance](NAVIGATION_ENGINE.md#distance-and-comparison). Equality passes. A future map audit should run every required entrance/profile pair and list unused active signs facing closures separately.
 
 ## Visitors and replay
+
+**Planned.**
 
 A visitor record needs an ID, entrance, profile, current node or in-progress corridor with direction and progress, distance traveled, first-visit indices or equivalent trace, and status (waiting, moving, arrived, missing, blocked, restricted or loop). Detour is an audit flag on arrival. A visitor attempts a new instruction only at a node.
 
@@ -114,6 +116,8 @@ Use a fixed logical tick and integer progress units. Record engine and generator
 Chaos selects from a stably sorted list of eligible operations and targets, rebuilt after each edit. Record the actual action, target and before/after values. Replaying the edits must check their preconditions. Changing the destination or graph starts a fresh scenario. Do not reinterpret a partial walk against changed signs.
 
 ## Repair objective and search
+
+**Planned.**
 
 A candidate flips a subset of the active destination's reversible signs once each. Cost is the subset size. A feasible candidate passes **every** required departure under the original physical graph and detour policy. No edits to fixed signs, profiles, destination, corridor eligibility or lengths are allowed. Failure to solve with flips says nothing about adding a new sign.
 
@@ -153,15 +157,6 @@ repair(snapshot):
 
 ## Complexity and limits
 
-Let V be nodes, E corridors, S all signs, P profiles (at most two), R required entrance/profile pairs, K active reversible signs, F returned flips and C simulated visitors. Assume indexed neighbor and sign lookups.
+For implemented bounds see [navigation engine complexity](NAVIGATION_ENGINE.md#complexity). A future solver could precompute per-profile baselines on reversed eligible arcs. With K reversible signs, R required departures, V nodes, E corridors and S signs, a simple exact search with direct walks and a fresh graph copy per candidate has an O(2^K (V + E + S + R V)) bound after indexing if it preserves the existing order. Replay F ordered edits with O(F R V) walk work on a private indexed copy.
 
-| Operation | Proposed bounds |
-| --- | --- |
-| Index map | O(V + E + S) expected time and space with hash tables, plus sorting for stable order |
-| Baselines | O(P (V + E) log V) time with an indexed binary heap, O(E + P V) space including graph and distances |
-| Direct walk and audit | O(V) per departure, O(R V) for all traces. Stream traces to reuse O(V) working space per walk. |
-| Exact search | At most 2^K candidates. A conservative bound using a fresh copy and direct walks is O(2^K (V + E + S + R V)) after baselines. Iterate subsets without retaining all candidates. |
-| Independent check and order | Recompute baselines once for the verifier. Mark final paths and hop counts in O(R V), sort in O(F log F), and replay prefixes in O(F R V) with indexed in-place edits to a private copy. |
-| Crowd | Up to O(C V) node visits and trace storage. Animation work also depends on corridor lengths, tick size and playback duration. |
-
-Only complete routes from modeled entrances are covered. The model excludes parallel and one-way corridors, ambiguous arrows, capacity, hesitation, probabilistic choices and interactions between visitors. Introducing history-dependent choices would invalidate the node-only cycle proof and require reconsidering the repair order.
+This model excludes ambiguous arrows, capacity, hesitation, probabilistic choices and interactions between visitors. Introducing approach-dependent decisions would invalidate the node-only cycle proof and require reconsidering the repair order.

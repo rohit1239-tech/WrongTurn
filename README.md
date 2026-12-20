@@ -4,7 +4,7 @@
 
 WrongTurn is a planned open-source tool for checking the signs that guide people through a venue. An organizer will be able to sketch a floor, follow a visitor's route from each entrance, close a corridor, and work out which signs to change before the doors open.
 
-**Status — Milestone 03 · Review and Automate.** The React workspace shows a static sample network and planned tools. Component and Chromium checks cover the screen. [WrongTurn CI](docs/CI_CD.md) is configured for GitHub Actions. See the [contribution guide](docs/CONTRIBUTING.md) for local checks and Codex review. Map editing, routing, simulation, repair and deployment remain planned.
+**Status — Milestone 04 · Deterministic navigation graph engine.** The [TypeScript engine](docs/NAVIGATION_ENGINE.md) validates maps, checks physical access, follows posted signs and compares the two routes. The React workspace still shows a static sample. Map editing, crowd simulation, repair and deployment remain planned. See [WrongTurn CI](docs/CI_CD.md) and the [contribution guide](docs/CONTRIBUTING.md).
 
 ## Run locally
 
@@ -23,7 +23,10 @@ Open the local URL printed by Vite (normally http://localhost:5173). Stop the se
 | `npm run preview` | Serve the last production build locally |
 | `npm run lint` | Check TypeScript and React Hooks with ESLint |
 | `npm run typecheck` | Run strict TypeScript checks without emitting files |
-| `npm run test` | Run Vitest and Testing Library once in jsdom |
+| `npm run test` | Run engine tests in Node and component tests in jsdom once |
+| `npm run test:engine` | Run engine regressions and seeded graph properties |
+| `npm run test:coverage` | Measure engine code with V8 and write reports under `coverage/` |
+| `npm run benchmark:engine` | Measure construction, BFS and Dijkstra on three deterministic sizes |
 | `npm run test:watch` | Rerun affected component tests on edits |
 | `npm run test:e2e` | Build and run Chromium against a temporary preview on port 4173. Stop any existing preview first. |
 | `npm run format` | Apply Prettier to project code and configuration |
@@ -34,7 +37,7 @@ Open the local URL printed by Vite (normally http://localhost:5173). Stop the se
 
 - `src/main.tsx` mounts `src/App.tsx`. The sample SVG lives in `src/components/Network.tsx`.
 - `src/styles/` contains Tailwind CSS and workspace styling. `public/` contains the brand mark.
-- `src/engine/` is reserved for the future UI-independent graph engine.
+- [`src/engine/`](src/engine/index.ts) exposes graph validation, physical searches and sign-following analysis. [Ten synthetic maps](src/engine/fixtures/sampleMaps.ts) exercise common venue scenarios.
 - `src/test/` sets up component tests beside the source. `tests/e2e/` contains Playwright journeys.
 - `docs/` contains the product and engineering plan. `evidence/` holds the journals.
 
@@ -42,7 +45,7 @@ Open the local URL printed by Vite (normally http://localhost:5173). Stop the se
 
 A route can exist on a floor plan while every sign sends visitors toward a closed door. A shortest-path search can tell an organizer that the room is reachable. It cannot, on its own, tell them where a person following the posted signs will end up.
 
-WrongTurn will compare those two routes and show the first point of failure. The goal is to give a small team a repair it can explain, check and carry out on site.
+In the [campus regression](evidence/ENGINE_VERIFICATION.md), the shortest walk is 45 m via the canteen. A sign at the library sends visitors directly to the auditorium for a total of 60 m. The engine reports the extra 15 m, a 33.33% detour and 75% efficiency. A visitor with no sign stops even when the room is physically reachable.
 
 ## A planned walkthrough
 
@@ -53,7 +56,7 @@ Two entrances feed junctions A and B. A points down a closed corridor to the hal
 3. Turn B toward the hall **first**, then turn A toward B. Turning A first would create an A → B → A loop.
 4. Replay both routes and print the two changes in order.
 
-The [worked map and repair argument](docs/GRAPH_MODEL.md#worked-map) give the inputs and expected outcomes for a future regression test.
+The [worked map](docs/GRAPH_MODEL.md#worked-map) is covered by [route tests](src/engine/navigation/route.test.ts) for each manual sign configuration and both travel profiles. Automatic repair and printing remain future work.
 
 ## Planned capabilities
 
@@ -61,7 +64,7 @@ The [worked map and repair argument](docs/GRAPH_MODEL.md#worked-map) give the in
 | --- | --- |
 | Map editing | Place, connect and move entrances, junctions and destinations on one floor. Configure signs, closures and an optional floor-plan image. |
 | Simulation | Play, pause, reset and vary the speed of a seeded crowd. Each visitor follows local instructions. |
-| Validation | Explain loops, missing signs, blocked directions, excessive detours and reachability for standard and optional step-free travel. |
+| Validation interface | Present the engine's failure traces and detours for each entrance and required travel profile. |
 | Repair | Minimize flips across all required routes for up to 12 reversible signs. Independently check the result and rehearse the installation order. Label larger searches heuristic. |
 | Chaos Mode | Reverse or remove signs, block corridors or change the destination. Save a seeded failure for replay. |
 | Field kit | Export a map as JSON, import it again, and produce printable directions, an audit and an ordered volunteer sheet. |
@@ -82,4 +85,4 @@ The MVP covers one active destination, multiple entrances and a target of about 
 | What comes first? | [30-day roadmap](docs/ROADMAP.md) · [Repository instructions](AGENTS.md) |
 | How will competition work be substantiated? | [Evidence guide](evidence/README.md) · [Model journal](evidence/MODEL_USAGE.md) · [Daily log](evidence/DEVELOPMENT_LOG.md) · [Review log](evidence/REVIEW_LOG.md) |
 
-Next, turn the worked map into an executable graph contract in plain TypeScript.
+Next, connect a read-only map view to the engine and inspect each signed route alongside its physical baseline.

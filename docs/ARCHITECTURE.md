@@ -1,6 +1,26 @@
 # Proposed architecture
 
-**Status — design for a browser-first MVP.** The boxes describe responsibilities. They do not imply deployed services or existing source files. See the [decision records](DECISIONS.md) and [graph contract](GRAPH_MODEL.md).
+**Status — browser-first MVP design.** Milestone 04 implements the [navigation engine](NAVIGATION_ENGINE.md) as a plain TypeScript library. The current React screen remains a static sample. Editor, worker, simulation, reports and repair boxes below describe planned integrations. See the [decision records](DECISIONS.md) and [graph contract](GRAPH_MODEL.md).
+
+## Engine boundary today
+
+Callers pass untrusted map data through `validateGraph`, `createGraph` or `parseGraphJson`. Only a successful graph result is ready to query. The map is the editable document. The graph is a detached, read-only, JSON-compatible snapshot with sorted outgoing arcs, node and corridor lookups, and instructions indexed by destination and placement. Rebuild it after an edit.
+
+```mermaid
+flowchart LR
+    Raw[Map data] --> Check[Validate and index]
+    Check --> Issues[Structural issues]
+    Check --> Physical[Nodes and corridors]
+    Check --> Signs[Posted instructions]
+    Physical --> BFS[Reachability]
+    Physical --> Shortest[Dijkstra]
+    Physical --> Walk[Follow signs]
+    Signs --> Walk
+    Shortest --> Compare[Route analysis]
+    Walk --> Compare
+```
+
+The walk and shortest-path modules operate independently. They share direction and eligibility rules. Analysis compares their separate results for the same snapshot, destination and profile. The public entry point is `src/engine/index.ts`. Local maps, sets and the heap stay inside their operations. No DOM, UI store, browser timer, network or renderer is involved.
 
 ## System boundary
 
@@ -99,7 +119,8 @@ sequenceDiagram
 
 | Problem | First choice | Trade-off |
 | --- | --- | --- |
-| Physical reachability | One Dijkstra traversal per profile from the destination | Reuses distances for all entrances on an undirected graph. A breadth-first traversal loses length differences. |
+| Physical reachability | Forward BFS, or one reverse BFS for all unreachable entrances | Reverse only eligible directed arcs. Preserve parallel corridors by ID. |
+| Weighted baseline | Forward Dijkstra per route with a binary min-heap | Returns an ordered witness. A future bulk audit could share a distance table by searching reversed arcs per profile. |
 | Signed behavior | Direct walk with a first-visit index | Gives an actionable cycle witness. Only deterministic, memoryless directions support this proof. |
 | Crowd | Seeded starts and spawn ticks, fixed progress, independent visitors | Repeats the same local rules for many visitors. Crowd density is illustrative and cannot establish throughput. |
 | Exact repair | Subsets by increasing flip count through 12 reversible signs | Auditable lower-cost elimination. Cost grows exponentially. Keep physical distances outside the candidate loop. |
@@ -113,8 +134,8 @@ The [graph model](GRAPH_MODEL.md#repair-objective-and-search) defines feasibilit
 - Begin with indexed adjacency and a single worker. Separate timing for serialization, logical ticks, repair, frame delivery and painting. The proposed [measurement protocol](PRODUCT_REQUIREMENTS.md#proposed-success-measures) includes a reference fixture and control latency.
 - Reuse sprites and send just visitor IDs, positions or edge progress and statuses. Retain the newest drawable frame under load. Consider transferable buffers only if copying is a measured bottleneck. Do not add a worker pool before measuring cancellation and responsiveness.
 - Keep immutable job inputs and bounded histories. Limit import bytes, graph counts and image dimensions before expensive processing. Select and document concrete limits from device trials before release.
-- Use Vitest for map contracts, seeded replays, direct walks, oracle comparison and worker message ordering. Use Playwright for edit → audit → repair → export journeys, keyboard controls, stale replies and browser file round trips. Inspect printed output and reduced motion manually.
-- Plan GitHub Actions checks on changes and a scheduled seed sweep. Preserve minimal synthetic failure inputs and versions. Gate a Vercel preview on verified builds and smoke-check the actual preview before sharing it.
+- Separate Node engine tests from jsdom component tests. The engine suite checks seeded small graphs against an independent Bellman–Ford reference and stresses long walks. Playwright currently verifies the workspace. Add worker, edit, repair and export journeys when those modules exist.
+- GitHub Actions runs both Vitest projects on changes. Keep the [engine benchmark](../tests/benchmark.engine.ts) separate from CI pass criteria. Scheduled simulation testing and deployment remain planned.
 
 ## Five largest engineering risks
 

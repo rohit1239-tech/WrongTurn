@@ -1,6 +1,6 @@
 # Architecture decisions
 
-All decisions below are **proposed** for the MVP. They record reasoning and trade-offs, without implying any library is installed. When adopting or replacing a choice, record the date, status, supporting evidence and superseding decision. Preserve the original rationale.
+The initial decisions describe the proposed MVP. Subsequent records identify adopted choices and superseded assumptions. Preserve the original rationale when changing direction.
 
 ## ADR-001 — Static browser client
 
@@ -23,6 +23,8 @@ All decisions below are **proposed** for the MVP. They record reasoning and trad
 **Consequence.** The adapter must translate UI actions into safe domain edits. If the form and canvas can disagree, fix ownership before adding store layers. Measure interaction at the target map size.
 
 ## ADR-003 — Physical graph and separate sign policy
+
+**Updated 2026-12-20.** ADR-008 supersedes the undirected-only assumption and defines the implemented sign format.
 
 **Context.** A reachable destination can still be impossible to find using the posted directions.
 
@@ -71,3 +73,15 @@ All decisions below are **proposed** for the MVP. They record reasoning and trad
 **Alternatives.** Browser-only testing is expensive for exhaustive cases. Unit tests alone cannot establish keyboard usability, worker cancellation or the exported user journey. Manual-only reviews leave random regressions difficult to reproduce.
 
 **Consequence.** Keep randomized jobs bounded, preserve seeds and sanitized inputs, and separate tool suggestions from verified fixes. If a check is flaky, record the failure and isolate its cause before relying on it as a gate.
+
+## ADR-008 — Corridor-specific routing and deterministic verification
+
+**Accepted 2026-12-20 · Milestone 04.** The proposed neighbor-based format cannot distinguish a short stairway from a longer accessible ramp joining the same nodes. A one-way corridor permits departure only from its source.
+
+**Choice.** Implement the first schema with explicit corridor direction, positive fractional metres and outgoing corridor IDs for current and alternate instructions. Standard and step-free visitors read the same signs. Require a sign to move even at a sole exit. Without a sign, the previous node only distinguishes an onward choice from a dead end.
+
+**Alternatives.** Automatically choosing a lone corridor would mask absent signs. Picking the cheapest parallel link would give the visitor information the posted sign does not convey. A reverse distance table could accelerate many queries but a forward heap search gives a direct route witness with simple tie rules today.
+
+**Consequence.** A repeated signed node proves a cycle for a fixed snapshot, destination and profile. If an approach later changes the selected exit, expand the cycle key and revisit the installation proof. The old planning JSON requires explicit directions and corridor references. No released file format predates this schema.
+
+**Evidence.** The [engine verification record](../evidence/ENGINE_VERIFICATION.md) covers the four-node regression, worked exhibition, large walks and seeded oracle comparisons.
